@@ -16,6 +16,9 @@ export const NOTE_CATEGORIES = [
   "Medical issue",
   "Other",
 ] as const;
+export const RIB_REASONS = ["RTA", "Assault", "Fall", "Other"] as const;
+export const RIB_INJURIES = ["Pneumothorax", "Lung contusion", "Haemothorax", "Flail chest"] as const;
+
 export const PDPH_TECHNIQUES = ["Spinal", "CSE"] as const;
 export const SPINAL_LEVELS = ["L1-L2", "L2-L3", "L3-L4", "L4-L5", "L5-S1"];
 export const NEEDLE_SUGGESTIONS = [
@@ -82,7 +85,7 @@ export const ROUND_TAGS = [
   "Urgent review",
 ] as const;
 
-export const ROLES = ["nurse", "resident", "consultant", "admin"] as const;
+export const ROLES = ["nurse", "doctor", "consultant", "admin"] as const;
 
 /** Epidural level suggestions for the type-ahead list (free text is also allowed). */
 export const EPIDURAL_LEVELS: string[] = (() => {
@@ -92,7 +95,7 @@ export const EPIDURAL_LEVELS: string[] = (() => {
     ...Array.from({ length: 5 }, (_, i) => `L${i + 1}`), // L1 … L5
   ];
   const pairs = single.slice(0, -1).map((l, i) => `${l}-${single[i + 1]}`);
-  return [...pairs, ...single];
+  return pairs;
 })();
 
 /** Sign out after this long without touching the app (also counts time spent in the background). */

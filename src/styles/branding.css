@@ -1,0 +1,115 @@
+/* Application header branding */
+
+.topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.topbar .brand {
+  grid-column: 1;
+  overflow: hidden;
+}
+
+.topbar .brand-sub {
+  overflow-wrap: anywhere;
+}
+
+.official-header-logo {
+  grid-column: 2;
+  display: block;
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+}
+
+.official-header-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 54px;
+  max-height: 54px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.topbar .topbar-right {
+  grid-column: 3;
+  justify-self: end;
+}
+
+/* Mobile header */
+@media (max-width: 600px) {
+  .topbar .brand-sub,
+  .topbar .date-pill {
+    display: none;
+  }
+
+  .official-header-logo {
+    width: 46px;
+    height: 46px;
+  }
+
+  .official-header-logo img {
+    max-width: 46px;
+    max-height: 46px;
+  }
+
+  .topbar .brand-title {
+    font-size: 14px;
+  }
+}
+
+.official-login {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #EAF2F7;
+}
+
+.official-login::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url('/logo.png') center / min(100%, 650px) auto no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+}
+
+.official-login .login-card {
+  position: relative;
+  background: rgba(255, 255, 255, 0);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 20px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.06);
+  color: #172334;
+}
+
+.official-login .login-card h1,
+.official-login .login-card h2,
+.official-login .login-card label {
+  color: #172334;
+}
+
+.official-login .login-card .hint,
+.official-login .login-card .muted {
+  color: #475569;
+}
+
+.official-login .login-card input {
+  background: rgba(255,255,255,0.5);
+  border: 1px solid #94a3b8;
+  color: #172334;
+}
+
+.official-login .login-card input:focus {
+  border-color: #174C7A;
+}
+
+.official-login .login-card button[type="submit"] {
+  background: #174C7A;
+  color: #ffffff;
+}

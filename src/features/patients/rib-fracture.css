@@ -1,0 +1,41 @@
+.rib-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.rib-grid .chip {
+  min-width: 0;
+  padding: 0;
+  border-radius: var(--radius-s);
+}
+.rib-summary {
+  padding: 14px;
+}
+.rib-summary .info-grid {
+  margin: 0;
+}
+.rib-summary .rib-injuries {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+.rib-summary .rib-tag {
+  display: inline-block;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: 4px 8px;
+}
+@media (max-width: 350px) {
+  .rib-grid {
+    gap: 4px;
+  }
+}
+
+/* Match clinical summary data visibility */
+.rib-summary dd {
+  font-weight: 600;
+}
+
+.rib-summary .rib-tag {
+  font-weight: 600;
+}

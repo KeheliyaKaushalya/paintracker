@@ -1,3 +1,4 @@
+import { RefreshButton } from "../../shared/components/RefreshButton";
 import { useMemo, useState } from "react";
 import { SearchInput, Empty, ErrorBox, Spinner } from "../../shared/components/ui";
 import { useNameLookup, usePatients } from "./hooks";
@@ -24,6 +25,7 @@ export function DischargedPage() {
           <h1>Discharged</h1>
           <p className="muted">Most recent 200 discharged patients</p>
         </div>
+        <RefreshButton keys={[["patients", "discharged"], ["profiles"]]} />
       </div>
       <div className="field" style={{ marginBottom: 12 }}>
         <label htmlFor="dsearch" className="sr-only">

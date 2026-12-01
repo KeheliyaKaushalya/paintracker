@@ -136,7 +136,7 @@ npm run dev
 1. Dashboard → **Authentication → Users → Add user → Create new user**, with their email, a temporary password, and **Auto Confirm User** ticked.
 2. In the app, an administrator opens **Team**. The new person appears under **Waiting for approval**. Press **Approve**.
 3. Tell them: sign in, open **Your profile**, **set your name**, and **change the temporary password** (12+ characters).
-4. Roles: `nurse`, `resident`, `consultant`, `admin`. Today only **admin** has extra powers (Team page).
+4. Roles: `nurse`, `doctort`, `consultant`, `admin`. Today only **admin** has extra powers (Team page).
 5. **When someone leaves: Deactivate them in Team. Never delete the user**; the records they made must stay linked to a person.
 
 ## Part I. Test on a real phone

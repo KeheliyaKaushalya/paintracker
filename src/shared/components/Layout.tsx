@@ -1,3 +1,4 @@
+import "../../styles/branding.css";
 import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../features/auth/AuthProvider";
 import { useIdleLogout } from "../../features/auth/useIdleLogout";
@@ -43,16 +44,13 @@ export function Layout() {
     <>
       <header className="topbar">
         <Link to="/" className="brand" aria-label="DP M&R home">
-          <div className="brand-mark" aria-hidden="true">
-            DP
-            <br />
-            M&amp;R
-          </div>
+          
           <div>
             <div className="brand-title">DP M&amp;R</div>
             <div className="brand-sub">Pain Management &amp; Record</div>
           </div>
         </Link>
+        <Link to="/" className="official-header-logo" aria-label="Department logo, home"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Department of Anaesthesia, Intensive Care and Pain Medicine" /></Link>
         <div className="topbar-right">
           <span className="date-pill">{today}</span>
           <button

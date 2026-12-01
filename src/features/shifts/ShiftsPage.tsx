@@ -1,3 +1,4 @@
+import { RefreshButton } from "../../shared/components/RefreshButton";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useToast } from "../../shared/components/Toast";
@@ -161,6 +162,7 @@ export function ShiftsPage() {
             Who is on duty for the next 7 days. Anyone can assign a shift.
           </p>
         </div>
+        <RefreshButton keys={[["shifts"], ["profiles"]]} />
       </div>
       <ReminderButton />
       {(templates.isLoading || assignments.isLoading) && <Spinner />}

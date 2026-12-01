@@ -195,10 +195,12 @@ describe("amended rounds", () => {
 
 describe("constants", () => {
   it("offers Daily", () => expect(MED_FREQS).toContain("Daily"));
-  it("has no T1–T3 epidural levels but keeps T4-T5, T12-L1 and L5", () => {
+  it("offers paired epidural levels only", () => {
     expect(EPIDURAL_LEVELS.filter((l) => /^T[1-3](-|$)/.test(l))).toEqual([]);
+    expect(EPIDURAL_LEVELS.every((l) => l.includes("-"))).toBe(true);
+    expect(EPIDURAL_LEVELS).toHaveLength(13);
     expect(EPIDURAL_LEVELS).toEqual(
-      expect.arrayContaining(["T4-T5", "T12-L1", "L5"]),
+      expect.arrayContaining(["T4-T5", "T12-L1", "L4-L5"]),
     );
   });
 });

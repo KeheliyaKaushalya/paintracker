@@ -1,3 +1,4 @@
+import { RefreshButton } from "../../shared/components/RefreshButton";
 import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { SearchInput, Empty, ErrorBox, Spinner } from "../../shared/components/ui";
@@ -56,6 +57,7 @@ export function BoardPage({
               : "Loading…"}
           </p>
         </div>
+        <RefreshButton keys={[["patients", "active"], ["profiles"], ["shifts"]]} />
       </div>
 
       {unseen > 0 && (

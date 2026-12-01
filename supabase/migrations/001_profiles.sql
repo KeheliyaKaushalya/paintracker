@@ -1,5 +1,5 @@
 -- 001: users' profiles and roles
-create type app_role as enum ('nurse', 'resident', 'consultant', 'admin');
+create type app_role as enum ('nurse', 'doctor', 'consultant', 'admin');
 
 create table public.profiles (
   id         uuid primary key references auth.users(id) on delete cascade,

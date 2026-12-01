@@ -8,6 +8,8 @@ import {
   NERVE_TYPES,
   SEXES,
   NOTE_CATEGORIES,
+  RIB_REASONS,
+  RIB_INJURIES,
 } from "../clinical/constants";
 import { hhmm } from "../clinical/dates";
 import type { PatientFull, PatientInsert } from "../clinical/models";
@@ -55,6 +57,12 @@ export interface PatientFormValues {
   pca_max_hr: string;
   meds: MedFormRow[];
   new_alert: string;
+  rib_reason: string;
+  rib_reason_other: string;
+  rib_right: number[];
+  rib_left: number[];
+  rib_injuries: string[];
+  rib_injury_other: string;
   pdph_level: string;
   pdph_needle: string;
   pdph_attempts: string;
@@ -85,6 +93,12 @@ export function emptyPatientForm(): PatientFormValues {
     ward: "",
     category: "Surgery",
     category_note: "",
+    rib_reason: "",
+    rib_reason_other: "",
+    rib_right: [],
+    rib_left: [],
+    rib_injuries: [],
+    rib_injury_other: "",
     pdph_level: "",
     pdph_needle: "",
     pdph_attempts: "",
@@ -126,6 +140,12 @@ export function patientToForm(p: PatientFull): PatientFormValues {
     ward: p.ward,
     category: p.category,
     category_note: s(p.category_note),
+    rib_reason: s(p.rib_reason),
+    rib_reason_other: s(p.rib_reason_other),
+    rib_right: p.rib_right ?? [],
+    rib_left: p.rib_left ?? [],
+    rib_injuries: p.rib_injuries ?? [],
+    rib_injury_other: s(p.rib_injury_other),
     pdph_level: s(p.pdph_level),
     pdph_needle: s(p.pdph_needle),
     pdph_attempts: p.pdph_attempts == null ? "" : String(p.pdph_attempts),
@@ -197,6 +217,12 @@ const patientSchema = z
     ward: z.string().min(1, "Ward is required").max(60),
     category: z.enum(CATEGORIES),
     category_note: text(1000),
+    rib_reason: z.enum(RIB_REASONS).nullable(),
+    rib_reason_other: text(500),
+    rib_right: z.array(z.number().int().min(1).max(12)).max(12).nullable(),
+    rib_left: z.array(z.number().int().min(1).max(12)).max(12).nullable(),
+    rib_injuries: z.array(z.enum(RIB_INJURIES)).max(4).nullable(),
+    rib_injury_other: text(500),
     pdph_level: text(60),
     pdph_needle: text(100),
     pdph_attempts: z
@@ -282,6 +308,7 @@ export function buildPatient(f: PatientFormValues): BuildResult<PatientBuild> {
   const ep = f.has_epidural;
   const nv = f.has_nerve_catheter;
   const pca = f.has_pca;
+  const rib = f.category === "Rib fracture";
   const pd = f.category === "PDPH";
   const attText = f.pdph_attempts.trim();
   const attempts =
@@ -299,6 +326,12 @@ export function buildPatient(f: PatientFormValues): BuildResult<PatientBuild> {
     ward: f.ward.trim(),
     category: f.category,
     category_note: hasNote ? blank(f.category_note) : null,
+    rib_reason: rib ? f.rib_reason || null : null,
+    rib_reason_other: rib && f.rib_reason === "Other" ? blank(f.rib_reason_other) : null,
+    rib_right: rib && f.rib_right.length ? [...new Set(f.rib_right)].sort((a,b)=>a-b) : null,
+    rib_left: rib && f.rib_left.length ? [...new Set(f.rib_left)].sort((a,b)=>a-b) : null,
+    rib_injuries: rib && f.rib_injuries.length ? [...new Set(f.rib_injuries)] : null,
+    rib_injury_other: rib ? blank(f.rib_injury_other) : null,
     pdph_level: pd ? blank(f.pdph_level) : null,
     pdph_needle: pd ? blank(f.pdph_needle) : null,
     pdph_attempts: attempts,

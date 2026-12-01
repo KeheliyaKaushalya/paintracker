@@ -14,9 +14,375 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.dashboard-metric strong { font-size: 1.6rem; color: var(--primary-ink); }
-.dashboard-metric[aria-pressed="true"] { border-color: var(--primary-ink); }
-.dashboard-metric:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 2px; }
-.dashboard-breakdown { white-space: normal; text-align: left; overflow-wrap: anywhere; }
-.dashboard-trend { display: grid; gap: 4px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
-.dashboard-trend progress, .dashboard-analytics progress { width: 100%; accent-color: var(--primary); }
+.dashboard-metric strong {
+  font-size: 1.6rem;
+  color: var(--primary-ink);
+}
+.dashboard-metric[aria-pressed="true"] {
+  border-color: var(--primary-ink);
+}
+.dashboard-metric:focus-visible {
+  outline: 2px solid var(--primary-ink);
+  outline-offset: 2px;
+}
+.dashboard-breakdown {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.dashboard-trend {
+  display: grid;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.dashboard-trend progress,
+.dashboard-analytics progress {
+  width: 100%;
+  accent-color: var(--primary);
+}
+.dashboard-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dashboard-collapsible summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 4px 0;
+}
+.dashboard-collapsible summary:focus-visible {
+  outline: 2px solid var(--primary-ink);
+  outline-offset: 3px;
+}
+.dashboard-section-body {
+  padding-top: 12px;
+}
+.dashboard-bar--high {
+  --dashboard-bar-color: #b76e70;
+}
+.dashboard-bar--mid {
+  --dashboard-bar-color: #c4a15d;
+}
+.dashboard-bar--low {
+  --dashboard-bar-color: #629581;
+}
+.dashboard-bar--missing {
+  --dashboard-bar-color: #94a3b8;
+}
+.dashboard-analytics progress.dashboard-bar {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--line);
+  accent-color: var(--dashboard-bar-color);
+}
+.dashboard-bar::-webkit-progress-bar {
+  background: var(--line);
+  border-radius: 999px;
+}
+.dashboard-bar::-webkit-progress-value {
+  background: var(--dashboard-bar-color);
+  border-radius: 999px;
+}
+.dashboard-bar::-moz-progress-bar {
+  background: var(--dashboard-bar-color);
+  border-radius: 999px;
+}
+
+/* Compact service overview */
+/* Clinical alerts panel */
+.overview-alerts {
+  --alert-accent: #b76e70;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+
+/* Special notes or severe pain present */
+.overview-alerts.alerts-urgent {
+  --alert-accent: #b76e70;
+  border-color: #b76e7080;
+  background: #b76e700d;
+}
+
+/* Assessment reminders only */
+.overview-alerts.alerts-reminder {
+  --alert-accent: #c4a15d;
+  border-color: #c4a15d80;
+  background: #c4a15d0d;
+}
+
+/* No active alerts */
+.overview-alerts.alerts-clear {
+  --alert-accent: #629581;
+  border-color: var(--line);
+}
+
+/* Expand/collapse button */
+.overview-alert-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  background: none;
+  border: 0;
+  color: var(--alert-accent);
+  font: inherit;
+  font-weight: 600;
+  font-size: 1.05rem;
+  text-align: left;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.overview-alert-toggle:focus-visible {
+  outline: 2px solid var(--alert-accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* Title, warning icon and badge */
+.overview-alert-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.overview-alert-icon {
+  flex-shrink: 0;
+}
+
+/* Total alert count */
+.overview-alert-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--alert-accent);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Colour-coded alert summary */
+.overview-alert-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.alert-text-red {
+  color: #b76e70;
+}
+
+.alert-text-amber {
+  color: #c4a15d;
+}
+
+.alert-separator {
+  opacity: 0.5;
+}
+
+/* Expand/collapse chevron */
+.overview-alert-chevron {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.overview-alert-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overview-alert-chevron {
+    transition: none;
+  }
+}
+.overview-alert-row {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.overview-red {
+  color: var(--ink);
+  border-left: 3px solid #b76e70;
+  padding-left: 6px;
+  font-weight: 600;
+}
+.overview-amber {
+  color: var(--ink);
+  border-left: 3px solid #c4a15d;
+  padding-left: 6px;
+  font-weight: 600;
+}
+.overview-ward {
+  width: auto;
+  max-width: 100%;
+  margin-left: auto;
+}
+.overview-metric {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.overview-metric strong {
+  font-size: 1.7rem;
+  color: var(--primary-ink);
+}
+.overview-progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #629581;
+}
+.overview-table-wrap {
+  overflow-x: auto;
+}
+.overview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.overview-table th,
+.overview-table td {
+  padding: 9px 4px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.overview-table th:first-child,
+.overview-table td:first-child {
+  text-align: left;
+}
+.overview-ward-link {
+  background: none;
+  border: 0;
+  color: var(--primary-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.overview-category {
+  display: grid;
+  grid-template-columns: minmax(90px, 130px) minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.overview-category > span {
+  font-size: 13px;
+}
+
+.overview-category > strong {
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* Dashboard metric colours */
+.overview-metric strong.metric-severe {
+  color: #b76e70;
+}
+
+.overview-metric strong.metric-assessed {
+  color: #629581;
+}
+
+/* Ward table typography */
+.overview-table th,
+.overview-table td {
+  font-weight: 600;
+}
+
+/* Severe pain column */
+.overview-table td.ward-severe {
+  color: #b76e70;
+}
+/* Patient category colours */
+.category-postoperative {
+  --category-color: #6488b0;
+}
+
+.category-rib {
+  --category-color: #629581;
+}
+
+.category-pdph {
+  --category-color: #c4a15d;
+}
+
+.category-other {
+  --category-color: #94a3b8;
+}
+
+/* Rounded category progress bars */
+.overview-progress.category-progress {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 10px;
+  border: none;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--line);
+  accent-color: var(--category-color);
+}
+
+/* Chrome, Edge, Safari and Android */
+.category-progress::-webkit-progress-bar {
+  background: var(--line);
+  border-radius: 999px;
+}
+
+.category-progress::-webkit-progress-value {
+  background: var(--category-color);
+  border-radius: 999px;
+}
+
+/* Firefox */
+.category-progress::-moz-progress-bar {
+  background: var(--category-color);
+  border-radius: 999px;
+}
+.overview-progress:not(.category-progress) {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 10px;
+  border: none;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.overview-progress:not(.category-progress)::-webkit-progress-bar {
+  background: var(--line);
+  border-radius: 999px;
+}
+
+.overview-progress:not(.category-progress)::-webkit-progress-value {
+  background: #629581;
+  border-radius: 999px;
+}
+
+.overview-progress:not(.category-progress)::-moz-progress-bar {
+  background: #629581;
+  border-radius: 999px;
+}

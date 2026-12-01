@@ -43,6 +43,7 @@ function patientRows(list: PatientFull[]): Cell[][] {
       "PDPH complaint",
       "PDPH current condition",
       "PDPH management",
+      "Rib fracture reason", "Other reason", "Right ribs", "Left ribs", "Thoracic injuries", "Other injury",
     ],
     ...list.map((p) => [
       p.bht,
@@ -66,6 +67,7 @@ function patientRows(list: PatientFull[]): Cell[][] {
       p.pdph_complaint,
       p.pdph_condition,
       p.pdph_management,
+      p.rib_reason ?? "", p.rib_reason_other ?? "", p.rib_right?.join(", ") ?? "", p.rib_left?.join(", ") ?? "", p.rib_injuries?.join(", ") ?? "", p.rib_injury_other ?? "",
     ]),
   ];
 }

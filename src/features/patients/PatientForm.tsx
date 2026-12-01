@@ -1,3 +1,5 @@
+import { RibFractureFields } from "./RibFractureFields";
+import { EditableDropdown } from "../../shared/components/EditableDropdown";
 import { Button } from "../../shared/components/ui";
 import { useSubmission } from "../../shared/hooks/useSubmission";
 import { useQueryClient } from "@tanstack/react-query";
@@ -58,7 +60,7 @@ export function PatientForm({
   useEffect(() => {
     const active = wardsQ.data?.filter((w) => w.active) ?? [];
     if (!patientId && active.length === 1)
-      setF((cur) => cur.ward ? cur : { ...cur, ward: active[0].name });
+      setF((cur) => (cur.ward ? cur : { ...cur, ward: active[0].name }));
   }, [patientId, wardsQ.data]);
   const set = <K extends keyof PatientFormValues>(
     k: K,
@@ -76,8 +78,19 @@ export function PatientForm({
     e.preventDefault();
     setFormError(null);
     const built = buildPatient(f);
-    if (f.category === "Other" && !f.category_note.trim() && !(patientId && initial.category === "Other" && !initial.category_note.trim())) {
-      setErrors({ ...(!built.ok ? built.errors : {}), category_note: "Enter the patient category" });
+    if (
+      f.category === "Other" &&
+      !f.category_note.trim() &&
+      !(
+        patientId &&
+        initial.category === "Other" &&
+        !initial.category_note.trim()
+      )
+    ) {
+      setErrors({
+        ...(!built.ok ? built.errors : {}),
+        category_note: "Enter the patient category",
+      });
       setFormError("Enter the patient category and try again.");
       return;
     }
@@ -165,7 +178,7 @@ export function PatientForm({
               <option value="">—</option>
               {SEXES.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {s === "M" ? "Male" : s === "F" ? "Female" : s}
                 </option>
               ))}
             </select>
@@ -182,21 +195,14 @@ export function PatientForm({
           </Field>
         </div>
         <Field id="ward" label="Ward" error={err("ward")}>
-          <input
+          <EditableDropdown
             id="ward"
-            className="input"
-            list="wards"
-            placeholder="Select or enter ward"
-            autoComplete="off"
-            aria-invalid={bad("ward")}
+            options={wardNames}
             value={f.ward}
-            onChange={(e) => set("ward", e.target.value)}
+            onChange={(value) => set("ward", value)}
+            invalid={bad("ward")}
+            placeholder="Select or enter ward"
           />
-          <datalist id="wards">
-            {wardNames.map((w) => (
-              <option key={w} value={w} />
-            ))}
-          </datalist>
         </Field>
       </Section>
 
@@ -210,7 +216,9 @@ export function PatientForm({
         {(NOTE_CATEGORIES as readonly string[]).includes(f.category) && (
           <Field
             id="category_note"
-            label={f.category === "Other" ? "Specify patient category" : "Details"}
+            label={
+              f.category === "Other" ? "Specify patient category" : "Details"
+            }
             error={err("category_note")}
           >
             <textarea
@@ -222,6 +230,10 @@ export function PatientForm({
           </Field>
         )}
       </Section>
+
+      {f.category === "Rib fracture" && (
+        <RibFractureFields f={f} set={set} err={err} />
+      )}
 
       <Section title="Surgery">
         <Field id="surgery" label="Surgery" error={err("surgery")}>
@@ -437,20 +449,14 @@ export function PatientForm({
               label="Level (for example T11-T12)"
               error={err("ep_level")}
             >
-              <input
+              <EditableDropdown
                 id="ep_level"
-                className="input"
-                list="levels"
-                autoComplete="off"
-                aria-invalid={bad("ep_level")}
+                options={EPIDURAL_LEVELS}
                 value={f.ep_level}
-                onChange={(e) => set("ep_level", e.target.value)}
+                onChange={(value) => set("ep_level", value)}
+                invalid={bad("ep_level")}
+                describedBy={err("ep_level") ? "ep_level-err" : undefined}
               />
-              <datalist id="levels">
-                {EPIDURAL_LEVELS.map((l) => (
-                  <option key={l} value={l} />
-                ))}
-              </datalist>
             </Field>
             <div className="row2">
               <Field id="ep_d" label="Inserted (date)">
@@ -604,9 +610,15 @@ export function PatientForm({
                 </div>
                 {m.drug === "Other" && (
                   <Field id={`other${m.id}`} label="Medication name">
-                    <input id={`other${m.id}`} className="input" autoComplete="off"
+                    <input
+                      id={`other${m.id}`}
+                      className="input"
+                      autoComplete="off"
                       value={m.drug_other ?? ""}
-                      onChange={(e) => setMed(m.id, { drug_other: e.target.value })} />
+                      onChange={(e) =>
+                        setMed(m.id, { drug_other: e.target.value })
+                      }
+                    />
                   </Field>
                 )}
                 <div className="row2">

@@ -1,0 +1,68 @@
+.btn.refresh-panel {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  /* Cleaner button appearance */
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  box-shadow: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.btn.refresh-panel:hover:not(:disabled) {
+  background: rgba(128, 128, 128, 0.1);
+}
+
+.btn.refresh-panel:active:not(:disabled) {
+  background: rgba(128, 128, 128, 0.18);
+}
+
+.btn.refresh-panel:focus-visible {
+  outline: 2px solid #629581;
+  outline-offset: 2px;
+}
+
+.btn.refresh-panel svg {
+  width: 20px;
+  height: 20px;
+}
+
+.btn.refresh-panel:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.refresh-spinning {
+  animation: panel-refresh-spin 0.8s linear infinite;
+}
+
+@keyframes panel-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (pointer: coarse) {
+  .btn.refresh-panel {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refresh-spinning {
+    animation: none;
+  }
+}

@@ -429,15 +429,124 @@ test("signs out after being idle", async ({ page }) => {
   await expect(page).toHaveURL(/\/login/);
 });
 
-test("dashboard default route and metric filtering", async ({ page }) => {
+test("dashboard overview, alerts, ward filtering and refresh", async ({
+  page,
+}) => {
   await start(page);
   await login(page, false);
+
   await expect(page).toHaveURL(/\/dashboard$/);
-  await page.getByRole("button", { name: /Active patients/ }).click();
-  await expect(page.locator(".pcard")).toHaveCount(2);
-  await page.getByRole("button", { name: /No pain assessment today/ }).click();
+
+  const alerts = page.getByRole("button", {
+    name: /Clinical alerts/,
+  });
+
+  await expect(alerts).toHaveAttribute("aria-expanded", "false");
+
+  await alerts.click();
+  await expect(alerts).toHaveAttribute("aria-expanded", "true");
+
+  await page
+    .getByRole("button", {
+      name: "Not assessed",
+      exact: true,
+    })
+    .click();
+
   await expect(
-    page.getByRole("button", { name: /No pain assessment today/ }),
+    page.getByRole("button", {
+      name: "Not assessed",
+      exact: true,
+    }),
   ).toHaveAttribute("aria-pressed", "true");
+
+  await alerts.click();
+  await expect(alerts).toHaveAttribute("aria-expanded", "false");
+
+  const metrics = page.locator(".overview-metric");
+
+  await expect(
+    metrics.filter({ hasText: "Active patients" }).locator("strong"),
+  ).toHaveText("2");
+
+  const ward = page.getByLabel("Dashboard ward");
+
+  await ward.selectOption("7A");
+
+  await expect(
+    metrics.filter({ hasText: "Active patients" }).locator("strong"),
+  ).toHaveText("1");
+
+  await page
+    .getByRole("button", {
+      name: "Refresh panel",
+    })
+    .click();
+
+  await expect(
+    page.getByText("Data refreshed", {
+      exact: true,
+    }),
+  ).toBeVisible();
+
+  await expect(ward).toHaveValue("7A");
+
+  await expect(
+    metrics.filter({ hasText: "Active patients" }).locator("strong"),
+  ).toHaveText("1");
+
   await expect(page.getByRole("button", { name: "Export CSV" })).toHaveCount(0);
+});
+
+test("rib fracture admission and editing preserve structured details", async ({
+  page,
+}) => {
+  await start(page);
+  await login(page);
+  await page.getByRole("link", { name: "Add patient" }).click();
+  await page.getByLabel("Full name").fill("Rib Test Patient");
+  await page.getByLabel("BHT number").fill("RIB/001");
+  await page.getByLabel("Ward", { exact: true }).fill("7A");
+  await page.locator("summary", { hasText: "Patient category" }).click();
+  await page.getByRole("button", { name: "Rib fracture", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Reason", exact: true })
+    .getByRole("button", { name: "Other", exact: true })
+    .click();
+  await page.getByLabel("Other reason", { exact: true }).fill("Sports injury");
+  const right = page.getByRole("group", { name: "Fractured ribs — Right (R)" });
+  const left = page.getByRole("group", { name: "Fractured ribs — Left (L)" });
+  await right.getByRole("button", { name: "7", exact: true }).click();
+  await right.getByRole("button", { name: "4", exact: true }).click();
+  await left.getByRole("button", { name: "5", exact: true }).click();
+  await page.getByRole("button", { name: "Pneumothorax", exact: true }).click();
+  await page
+    .getByLabel("Other injury", { exact: true })
+    .fill("Additional finding");
+  await page.getByRole("button", { name: "Add patient" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Rib fracture details" }),
+  ).toBeVisible();
+  await expect(page.getByText("Bilateral", { exact: true })).toBeVisible();
+  expect(state.patients.at(-1)).toMatchObject({
+    rib_reason: "Other",
+    rib_reason_other: "Sports injury",
+    rib_right: [4, 7],
+    rib_left: [5],
+    rib_injuries: ["Pneumothorax"],
+    rib_injury_other: "Additional finding",
+  });
+  await page.getByRole("link", { name: "Edit Patient" }).click();
+  await expect(
+    right.getByRole("button", { name: "4", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await right.getByRole("button", { name: "4", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Rib fracture details" }),
+  ).toBeVisible();
+  expect(state.patients.at(-1)).toMatchObject({
+    rib_right: [7],
+    rib_left: [5],
+  });
 });

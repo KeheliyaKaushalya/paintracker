@@ -13,6 +13,7 @@ import { useNameLookup, usePatient } from './hooks'
 import { PatientTimeline } from './timeline/PatientTimeline'
 import { MedSection } from './Medsection'
 import { needsMyAck } from '../../domain/clinical/alerts'
+import { RibFractureSummary } from "./RibFractureSummary";
 import { pdphTechnique } from '../../domain/clinical/category'
 
 const PainChart = lazy(() => import('../rounds/PainChart'))
@@ -232,6 +233,8 @@ export function PatientDetailPage() {
           </>
         )}
       </section>
+
+      {p.category === "Rib fracture" && <RibFractureSummary patient={p} />}
 
       <section aria-labelledby="sum-h">
         <h2 className="section-title" id="sum-h">Clinical Summary</h2>

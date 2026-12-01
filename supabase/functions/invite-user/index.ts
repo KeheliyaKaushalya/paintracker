@@ -5,7 +5,7 @@ const cors = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const ROLES = ['nurse', 'resident', 'consultant', 'admin']
+const ROLES = ['nurse', 'doctor', 'consultant', 'admin']
 const ADMIN_ROLE = 'admin'
 
 const json = (body: unknown, status = 200) =>

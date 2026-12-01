@@ -1,3 +1,4 @@
+import "../../styles/branding.css";
 import { Button } from "../../shared/components/ui";
 import { useSubmission } from "../../shared/hooks/useSubmission";
 import { useState, type FormEvent } from "react";
@@ -52,17 +53,10 @@ export function LoginPage() {
   }
 
   return (
-    <div className="login-wrap">
+    <div className="login-wrap official-login">
       <form className="login-card" onSubmit={submit} noValidate>
         <div className="row">
-          <div
-            className="brand-mark"
-            style={{ background: "var(--primary-dark)", color: "#fff" }}
-          >
-            DP
-            <br />
-            M&amp;R
-          </div>
+          
           <div>
             <h1 style={{ fontSize: 20 }}>DP M&amp;R</h1>
             <span className="faint">Pain management ward rounds</span>

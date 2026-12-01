@@ -1,117 +1,385 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { usePatients, useNameLookup } from "../patients/hooks";
-import { PatientCard } from "../patients/PatientCard";
-import { ShiftStrip } from "../shifts/ShiftStrip";
-import { Empty, ErrorBox, Spinner } from "../../shared/components/ui";
+import { usePatients, useWards } from "../patients/hooks";
+import { ErrorBox, Spinner } from "../../shared/components/ui";
+import { RefreshButton } from "../../shared/components/RefreshButton";
 import { todayISO } from "../../domain/clinical/dates";
+import { isOpen } from "../../domain/clinical/alerts";
+import { latestPainRound } from "../../domain/clinical/rounds";
 import { dashboardGroups } from "./metrics";
-import { Analytics, reportRows } from "./analytics";
 import { useAuth } from "../auth/AuthProvider";
 import { useOutboxItems } from "../../shared/components/background";
-import { useToast } from "../../shared/components/Toast";
-import { supabase } from "../../infrastructure/supabase/supabase";
-import { download, toCsv } from "../../infrastructure/platform/export";
 import "./dashboard.css";
 
-const metrics = [
-  ["all", "Active patients"],
-  ["attention", "Requires review"],
-  ["severe", "Latest severe pain"],
-  ["alerts", "Open alerts"],
-  ["epidural", "Recorded epidurals"],
-  ["medications", "Patients on active medications"],
-  ["assessed", "Pain assessed today"],
-  ["notAssessed", "No pain assessment today"],
-] as const;
-type Group = typeof metrics[number][0];
-
+type AlertKind = "notes" | "pain" | "assessment";
 export default function ClinicalDashboardPage() {
   const q = usePatients("active");
-  const {profile,session} = useAuth();
+  const wq = useWards();
+  const { session } = useAuth();
   const pending = useOutboxItems(session?.user.id);
-  const toast = useToast();
-  const [exporting,setExporting] = useState(false);
-  const [category,setCategory] = useState("");
-  const [limit,setLimit] = useState(20);
-  const nameOf = useNameLookup();
   const [ward, setWard] = useState("");
-  const [group, setGroup] = useState<Group>("attention");
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState<AlertKind | "all">("all");
   const patients = q.data ?? [];
-  const wards = [...new Set(patients.map(p => p.ward))].sort();
+  const wards = [
+    ...new Set([
+      ...patients.map((p) => p.ward),
+      ...(wq.data ?? []).filter((w) => w.active).map((w) => w.name),
+    ]),
+  ].sort((a, b) => a.localeCompare(b));
   const date = todayISO();
-  const selected = patients.filter(p => (!ward || p.ward === ward) && (!category || p.category === category));
-  const groups = dashboardGroups(selected, date);
-  async function exportReport(kind: "csv" | "pdf") {
-    if (profile?.role !== "admin" || exporting || q.error || !q.data) return;
-    setExporting(true);
-    try {
-      const rows = reportRows(selected,date,ward);
-      rows.splice(2,0,["Category",category || "All categories"],["Query updated",new Date(q.dataUpdatedAt).toISOString()],["Pending local entries",pending.length]);
-      const {error} = await supabase.rpc("log_export", {description:`Dashboard aggregate ${kind}`,export_kind:kind === "csv" ? "wards" : "summary",row_count:selected.length});
-      if(error) throw new Error(error.message);
-      if(kind === "csv") download(`dashboard-${date}.csv`,toCsv(rows),"text/csv;charset=utf-8");
-      else {
-        const frame=document.createElement("iframe");
-        frame.style.cssText="position:fixed;width:0;height:0;border:0";
-        document.body.append(frame);
-        const doc=frame.contentDocument;
-        if(!doc || !frame.contentWindow){frame.remove();throw new Error("Print unavailable");}
-        doc.title="Clinical dashboard";
-        const table=doc.createElement("table");
-        table.style.cssText="border-collapse:collapse;font:12px sans-serif";
-        for(const row of rows){const tr=table.insertRow();for(const cell of row){const td=tr.insertCell();td.textContent=String(cell ?? "");td.style.cssText="border:1px solid #aaa;padding:5px";}}
-        doc.body.append(table);
-        frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),60000);
-      }
-    } catch(e) {toast(e instanceof Error ? e.message : "Export failed", "error");}
-    finally {setExporting(false);}
+  const selected = patients.filter((p) => !ward || p.ward === ward);
+  const g = dashboardGroups(selected, date);
+  const alerts = [
+    ...selected.flatMap((p) =>
+      p.patient_alerts.filter(isOpen).map((a) => ({
+        key: a.id,
+        p,
+        kind: "notes" as const,
+        title: "Special note",
+        detail: a.alert_text,
+        time: a.created_at.slice(0, 10),
+      })),
+    ),
+    ...g.severe.map((p) => {
+      const r = latestPainRound(p.rounds);
+      return {
+        key: `pain-${p.id}`,
+        p,
+        kind: "pain" as const,
+        title: "Severe pain",
+        detail: `Rest: ${r?.pain_rest ?? "—"} · Movement: ${
+          r?.pain_move ?? "—"
+        }`,
+        time: r?.round_date ?? "",
+      };
+    }),
+    ...g.notAssessed.map((p) => ({
+      key: `assessment-${p.id}`,
+      p,
+      kind: "assessment" as const,
+      title: "Not assessed today",
+      detail:
+        "Last pain assessment: " +
+        (latestPainRound(p.rounds)?.round_date ?? "Not recorded"),
+      time: "",
+    })),
+  ];
+  const noteCount = alerts.filter((a) => a.kind === "notes").length;
+
+  const severeCount = g.severe.length;
+  const notAssessedCount = g.notAssessed.length;
+
+  const hasUrgentAlerts = noteCount > 0 || severeCount > 0;
+  const categories = new Map<string, number>();
+  for (const p of selected) {
+    const c =
+      p.category === "Other" ? p.category_note?.trim() || "Other" : p.category;
+    categories.set(c, (categories.get(c) ?? 0) + 1);
   }
+  const coverage = selected.length
+    ? Math.round((g.assessed.length / selected.length) * 100)
+    : 0;
   return (
     <div className="stack">
       <div className="page-head">
-        <div><h1>Clinical Dashboard</h1><p className="muted">Clinical operations and follow-up</p></div>
-        <button type="button" className="btn btn-outline btn-sm" disabled={q.isFetching} onClick={() => void q.refetch()}>Refresh</button>
-      </div>
-      <ShiftStrip />
-      <div className="row wrap">
-        <Link className="btn btn-primary" to="/patients/new">New Patient</Link>
-        <Link className="btn btn-outline" to="/rounds">Start Rounds</Link>
-        <Link className="btn btn-outline" to="/patients">Find Patient</Link>
-        <Link className="btn btn-outline" to="/shifts">Shifts</Link>
+        <div>
+          <h1>Clinical Dashboard</h1>
+          <p className="muted">Pain management service overview</p>
+        </div>
+        <RefreshButton keys={[["patients", "active"], ["wards"]]} />
       </div>
       {q.isLoading && <Spinner />}
       {q.error && <ErrorBox error={q.error} onRetry={() => void q.refetch()} />}
-      {q.data && !q.error && <>
-        <p className="muted">Query last updated · {new Date(q.dataUpdatedAt).toLocaleString()}</p>
-        <p className="muted">{pending.length} local entries awaiting synchronization. Counts exclude unsent entries.</p>
-        <div className="field">
-          <label htmlFor="dashboard-ward">Ward</label>
-          <select id="dashboard-ward" className="input" value={ward} onChange={e => {setWard(e.target.value);setLimit(20);}}>
-            <option value="">All wards</option>
-            {wards.map(w => <option key={w} value={w}>{w}</option>)}
-          </select>
-        </div>
-        <div className="field"><label htmlFor="dashboard-category">Category</label><select id="dashboard-category" className="input" value={category} onChange={e=>{setCategory(e.target.value);setLimit(20);}}><option value="">All categories</option>{[...new Set(patients.map(p=>p.category))].sort().map(c=><option key={c}>{c}</option>)}</select></div>
-        <div className="dashboard-metrics">
-          {metrics.map(([key, label]) => <button type="button" key={key} className="card dashboard-metric" aria-pressed={group === key} onClick={() => {setGroup(key);setLimit(20);}}>
-            <span>{label}</span><strong>{groups[key].length}</strong>
-          </button>)}
-        </div>
-        <p className="muted">No assessment today does not necessarily mean a round is overdue. Review assessment dates before acting.</p>
-        <h2 className="section-title">{metrics.find(([key]) => key === group)?.[1]}</h2>
-        {groups[group].length === 0 && <Empty title="No matching patients">No patients match this view in the available records.</Empty>}
-        {groups[group].slice(0,limit).map(p => <div key={p.id} className="stack-s">
-          <PatientCard patient={p} nameOf={nameOf} />
+      {wq.error && (
+        <ErrorBox error={wq.error} onRetry={() => void wq.refetch()} />
+      )}
+      {q.data && !q.error && (
+        <>
+          <section
+            className={`card overview-alerts ${
+              hasUrgentAlerts
+                ? "alerts-urgent"
+                : notAssessedCount > 0
+                ? "alerts-reminder"
+                : "alerts-clear"
+            }`}
+          >
+            <button
+              type="button"
+              className="overview-alert-toggle"
+              aria-expanded={open}
+              aria-controls="dashboard-alert-list"
+              onClick={() => setOpen(!open)}
+            >
+              <span className="overview-alert-heading">
+                <svg
+                  className="overview-alert-icon"
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M10.3 3.9 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                  <path d="M12 9v4" />
+                  <path d="M12 17h.01" />
+                </svg>
+
+                <span>Clinical alerts</span>
+
+                <strong className="overview-alert-count">
+                  {alerts.length}
+                </strong>
+              </span>
+
+              <svg
+                className={`overview-alert-chevron ${open ? "is-open" : ""}`}
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+
+            <p className="overview-alert-summary">
+              <span className={noteCount > 0 ? "alert-text-red" : ""}>
+                {noteCount} special notes
+              </span>
+
+              <span className="alert-separator">·</span>
+
+              <span className={severeCount > 0 ? "alert-text-red" : ""}>
+                {severeCount} severe pain
+              </span>
+
+              <span className="alert-separator">·</span>
+
+              <span className={notAssessedCount > 0 ? "alert-text-amber" : ""}>
+                {notAssessedCount} not assessed
+              </span>
+            </p>
+            {open && (
+              <div id="dashboard-alert-list" className="stack-s">
+                <div className="row wrap">
+                  {(
+                    [
+                      ["all", "All"],
+                      ["notes", "Special notes"],
+                      ["pain", "Severe pain"],
+                      ["assessment", "Not assessed"],
+                    ] as const
+                  ).map(([k, l]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`btn btn-sm ${
+                        filter === k ? "btn-primary" : "btn-outline"
+                      }`}
+                      aria-pressed={filter === k}
+                      onClick={() => setFilter(k)}
+                    >
+                      {l}
+                    </button>
+                  ))}
+                </div>
+                {alerts
+                  .filter((a) => filter === "all" || a.kind === filter)
+                  .map((a) => (
+                    <Link
+                      key={a.key}
+                      className="overview-alert-row"
+                      to={`/patients/${a.p.id}`}
+                    >
+                      <span
+                        className={
+                          a.kind === "assessment"
+                            ? "overview-amber"
+                            : "overview-red"
+                        }
+                      >
+                        {a.title}
+                      </span>
+                      <strong>
+                        {a.p.full_name} · {a.p.ward}
+                      </strong>
+                      <span>{a.detail}</span>
+                      <small className="muted">{a.time}</small>
+                    </Link>
+                  ))}
+                {!alerts.some((a) => filter === "all" || a.kind === filter) && (
+                  <p className="muted">No alerts in this selection.</p>
+                )}
+                <p className="muted">
+                  Not assessed today is a reminder, not an overdue round.
+                </p>
+              </div>
+            )}
+          </section>
           <div className="row wrap">
-            <Link className="btn btn-primary grow" to={`/patients/${p.id}/round?kind=pain`}>Pain Round</Link>
-            <Link className="btn btn-outline grow" to={`/patients/${p.id}/round?kind=ward`}>Ward Round</Link>
+            <h2 className="section-title" style={{ margin: 0 }}>
+              Service overview
+            </h2>
+            <select
+              aria-label="Dashboard ward"
+              className="input overview-ward"
+              value={ward}
+              onChange={(e) => setWard(e.target.value)}
+            >
+              <option value="">All wards</option>
+              {wards.map((w) => (
+                <option key={w}>{w}</option>
+              ))}
+            </select>
           </div>
-        </div>)}
-        {groups[group].length > limit && <button className="btn btn-outline" onClick={()=>setLimit(n=>n+20)}>Show more patients</button>}
-        <Analytics patients={selected} date={date} nameOf={nameOf} onWard={w=>{setWard(w);setGroup("all");setLimit(20);window.scrollTo(0,0);}} onCategory={c=>{setCategory(c);setGroup("all");setLimit(20);window.scrollTo(0,0);}} />
-        {profile?.role === "admin" && <section className="card stack-s"><h2>Dashboard reports</h2><p className="muted">Aggregate report for current filters. No patient names or BHT numbers.</p><div className="row wrap"><button className="btn btn-outline" disabled={exporting} onClick={()=>void exportReport("csv")}>Export CSV</button><button className="btn btn-outline" disabled={exporting} onClick={()=>void exportReport("pdf")}>Print / Save PDF</button></div></section>}
-      </>}
+          <div className="dashboard-metrics">
+            {[
+              ["Active patients", selected.length, "Currently admitted"],
+              ["Severe pain", g.severe.length, "Latest score ≥ 7"],
+              ["Active epidurals", g.epidural.length, "Recorded epidural flag"],
+              [
+                "Assessed today",
+                `${g.assessed.length}/${selected.length}`,
+                "Daily pain assessments",
+              ],
+            ].map(([l, n, d]) => (
+              <div key={l} className="card overview-metric">
+                <span>{l}</span>
+                <strong
+                  className={
+                    l === "Severe pain"
+                      ? "metric-severe"
+                      : l === "Assessed today"
+                      ? "metric-assessed"
+                      : undefined
+                  }
+                >
+                  {n}
+                </strong>{" "}
+                <small className="muted">{d}</small>
+              </div>
+            ))}
+          </div>
+          <section className="card stack-s">
+            <div className="row">
+              <strong>Daily assessment coverage</strong>
+              <strong style={{ marginLeft: "auto" }}>
+                {selected.length ? `${coverage}%` : "—"}
+              </strong>
+            </div>
+            <progress
+              className="overview-progress"
+              max={100}
+              value={coverage}
+              aria-label="Daily assessment coverage"
+            />
+            <p className="muted">
+              {g.assessed.length} assessed · {g.notAssessed.length} not assessed
+              today
+            </p>
+          </section>
+          <section className="card stack-s">
+            <strong>Ward overview</strong>
+            <div className="overview-table-wrap">
+              <table className="overview-table">
+                <thead>
+                  <tr>
+                    {["Ward", "Patients", "Severe", "Epidural", "Assessed"].map(
+                      (h) => (
+                        <th key={h} scope="col">
+                          {h}
+                        </th>
+                      ),
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {wards
+                    .filter((w) => !ward || w === ward)
+                    .map((w) => {
+                      const x = dashboardGroups(
+                        patients.filter((p) => p.ward === w),
+                        date,
+                      );
+                      return (
+                        <tr key={w}>
+                          <td>
+                            <button
+                              type="button"
+                              className="overview-ward-link"
+                              onClick={() => setWard(ward === w ? "" : w)}
+                            >
+                              {w}
+                            </button>
+                          </td>
+                          <td>{x.all.length}</td>
+                          <td
+                            className={
+                              x.severe.length > 0 ? "ward-severe" : undefined
+                            }
+                          >
+                            {x.severe.length}
+                          </td>
+                          <td>{x.epidural.length}</td>
+                          <td>
+                            {x.assessed.length}/{x.all.length}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section className="card stack-s">
+            <strong>Patient category distribution</strong>
+            {[...categories]
+              .sort(
+                ([a, countA], [b, countB]) =>
+                  countB - countA || a.localeCompare(b),
+              )
+              .map(([c, n]) => (
+                <div key={c} className="overview-category">
+                  <span>{c}</span>
+                  <progress
+                    className={`overview-progress category-progress ${
+                      c === "Surgery" || c === "Postoperative"
+                        ? "category-postoperative"
+                        : c === "Rib fracture"
+                        ? "category-rib"
+                        : c === "PDPH"
+                        ? "category-pdph"
+                        : "category-other"
+                    }`}
+                    aria-label={c}
+                    max={selected.length || 1}
+                    value={n}
+                  />
+                  <strong>{n}</strong>
+                </div>
+              ))}
+            {!categories.size && (
+              <p className="muted">No patients in this selection.</p>
+            )}
+          </section>
+          <p className="muted">
+            Data last updated: {new Date(q.dataUpdatedAt).toLocaleString()} ·{" "}
+            {pending.length} local entries awaiting synchronization (excluded
+            from counts).
+          </p>
+        </>
+      )}
     </div>
   );
 }

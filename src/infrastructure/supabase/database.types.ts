@@ -13,7 +13,7 @@ export type Json =
 type ProfileRow = {
   id: string;
   full_name: string;
-  role: "nurse" | "resident" | "consultant" | "admin";
+  role: "nurse" | "doctor" | "consultant" | "admin";
   active: boolean;
   created_at: string;
 };
@@ -54,6 +54,12 @@ type PatientRow = {
   deleted_at: string | null;
   deleted_by: string | null;
   delete_reason: string | null;
+  rib_reason: string | null;
+  rib_reason_other: string | null;
+  rib_right: number[] | null;
+  rib_left: number[] | null;
+  rib_injuries: string[] | null;
+  rib_injury_other: string | null;
   pdph_level: string | null;
   pdph_needle: string | null;
   pdph_attempts: number | null;
@@ -287,7 +293,7 @@ export type Database = {
         Returns: undefined;
       };
     };
-    Enums: { app_role: "nurse" | "resident" | "consultant" | "admin" };
+    Enums: { app_role: "nurse" | "doctor" | "consultant" | "admin" };
     CompositeTypes: { [_ in never]: never };
   };
 };

@@ -9,6 +9,7 @@ import { OutboxBanner } from "./OutboxBanner";
 import { UpdatePrompt } from "./UpdatePrompt";
 import { useShiftNotices } from "../../features/shifts/useShiftNotices";
 import { useLayoutEffect } from "react";
+import { todayISO } from "../../domain/clinical/dates";
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -32,11 +33,7 @@ export function Layout() {
   useOutboxFlusher(session?.user.id);
   useShiftNotices(session?.user.id);
 
-  const today = new Date().toLocaleDateString("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
+  const today = todayISO();
   const isAdmin = profile?.role === "admin";
   const onPatients = location.pathname === "/patients";
 
@@ -44,13 +41,21 @@ export function Layout() {
     <>
       <header className="topbar">
         <Link to="/" className="brand" aria-label="DP M&R home">
-          
           <div>
             <div className="brand-title">DP M&amp;R</div>
             <div className="brand-sub">Pain Management &amp; Record</div>
           </div>
         </Link>
-        <Link to="/" className="official-header-logo" aria-label="Department logo, home"><img src={`${import.meta.env.BASE_URL}logo.png`} alt="Department of Anaesthesia, Intensive Care and Pain Medicine" /></Link>
+        <Link
+          to="/"
+          className="official-header-logo"
+          aria-label="Department logo, home"
+        >
+          <img
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt="Department of Anaesthesia, Intensive Care and Pain Medicine"
+          />
+        </Link>
         <div className="topbar-right">
           <span className="date-pill">{today}</span>
           <button
@@ -98,7 +103,10 @@ export function Layout() {
       )}
 
       <nav className="bottomnav" aria-label="Main">
-        <NavLink to="/dashboard" className={({ isActive }) => `navbtn ${isActive ? "active" : ""}`}>
+        <NavLink
+          to="/dashboard"
+          className={({ isActive }) => `navbtn ${isActive ? "active" : ""}`}
+        >
           <Icon name="board" />
           Dashboard
         </NavLink>

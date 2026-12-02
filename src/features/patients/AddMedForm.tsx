@@ -67,7 +67,7 @@ export function AddMedForm({ onAdd }: { onAdd: (m: NewMed) => Promise<void> }) {
 
   return (
     <div className="med-add">
-      <h3 className="med-add-title">Add medication</h3>
+      <h3 className="med-add-title">Add Medication</h3>
       <div className="med-add-grid">
         <Field id="am-drug" label="Medication">
           <select

@@ -39,8 +39,8 @@ export function InviteUserForm() {
 
   return (
     <div className="card stack">
-      <h2>Invite new user</h2>
-      <Field id="iu-name" label="Full name">
+      <h2>Invite New User</h2>
+      <Field id="iu-name" label="Full Name">
         <input id="iu-name" className="input" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
       <Field id="iu-email" label="Email">

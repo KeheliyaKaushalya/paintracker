@@ -190,10 +190,10 @@ export function Analytics({
           </div>
         ))}
       </section>
-      <AnalyticsSection title="Daily assessment coverage">
+      <AnalyticsSection title="Daily Assessment Coverage">
         <p>
           {dashboardGroups(patients, date).assessed.length} of {patients.length}{" "}
-          active patients assessed today
+          Active Patients Assessed Today
         </p>
         <progress
           max={patients.length || 1}
@@ -201,7 +201,7 @@ export function Analytics({
         />
         <p className="muted">Coverage only; no prescribed schedule.</p>
       </AnalyticsSection>
-      <AnalyticsSection title="Ward overview">
+      <AnalyticsSection title="Ward Overview">
         {[...new Set(patients.map((p) => p.ward))].sort().map((w) => {
           const g = dashboardGroups(
             patients.filter((p) => p.ward === w),

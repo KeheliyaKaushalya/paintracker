@@ -35,6 +35,7 @@ import {
 } from "../../domain/patients/schemas";
 
 import { Section, Choice, Toggle, Select } from "./PatientFormControls";
+import { DateInput } from "../../shared/components/DateInput";
 
 export function PatientForm({
   initial,
@@ -139,12 +140,11 @@ export function PatientForm({
           Cancel
         </Link>
         <h1 style={{ fontSize: 20 }}>
-          {patientId ? "Edit patient" : "New patient"}
+          {patientId ? "Edit patient" : "New Patient"}
         </h1>
       </div>
-
       <Section title="Patient" open>
-        <Field id="full_name" label="Full name" error={err("full_name")}>
+        <Field id="full_name" label="Full Name" error={err("full_name")}>
           <input
             id="full_name"
             className="input"
@@ -205,8 +205,7 @@ export function PatientForm({
           />
         </Field>
       </Section>
-
-      <Section title="Patient category">
+      <Section title="Patient Category">
         <Choice
           label="Category"
           value={f.category}
@@ -230,11 +229,9 @@ export function PatientForm({
           </Field>
         )}
       </Section>
-
       {f.category === "Rib fracture" && (
         <RibFractureFields f={f} set={set} err={err} />
       )}
-
       <Section title="Surgery">
         <Field id="surgery" label="Surgery" error={err("surgery")}>
           <input
@@ -260,10 +257,10 @@ export function PatientForm({
             label="Surgery date"
             error={err("surgery_date")}
           >
-            <input
+            <DateInput
               id="surgery_date"
               className="input"
-              type="date"
+              aria-invalid={bad("surgery_date")}
               value={f.surgery_date}
               onChange={(e) => set("surgery_date", e.target.value)}
             />
@@ -285,9 +282,8 @@ export function PatientForm({
           onChange={(v) => set("anaesthesia_mode", v)}
         />
       </Section>
-
       {f.category === "PDPH" && (
-        <Section title="Post-dural puncture headache (PDPH)" open>
+        <Section title="Post-Dural Puncture Headache (PDPH)" open>
           <Choice
             label="Technique"
             value={f.anaesthesia_mode}
@@ -408,9 +404,8 @@ export function PatientForm({
           </Field>
         </Section>
       )}
-
       <Section
-        title="Pain management"
+        title="Pain Management"
         open={
           f.has_epidural ||
           f.has_nerve_catheter ||
@@ -429,7 +424,7 @@ export function PatientForm({
               onChange={(v) => set("has_epidural", v)}
             />
             <Toggle
-              label="Nerve catheter"
+              label="Nerve Catheter"
               on={f.has_nerve_catheter}
               onChange={(v) => set("has_nerve_catheter", v)}
             />
@@ -460,10 +455,10 @@ export function PatientForm({
             </Field>
             <div className="row2">
               <Field id="ep_d" label="Inserted (date)">
-                <input
+                <DateInput
                   id="ep_d"
                   className="input"
-                  type="date"
+                  aria-invalid={bad("ep_inserted_date")}
                   value={f.ep_inserted_date}
                   onChange={(e) => set("ep_inserted_date", e.target.value)}
                 />
@@ -492,7 +487,7 @@ export function PatientForm({
 
         {f.has_nerve_catheter && (
           <div className="med-card">
-            <strong>Nerve catheter</strong>
+            <strong>Nerve Catheter</strong>
             <Select
               id="nv_type"
               label="Type"
@@ -502,10 +497,10 @@ export function PatientForm({
             />
             <div className="row2">
               <Field id="nv_d" label="Inserted (date)">
-                <input
+                <DateInput
                   id="nv_d"
                   className="input"
-                  type="date"
+                  aria-invalid={bad("nv_inserted_date")}
                   value={f.nv_inserted_date}
                   onChange={(e) => set("nv_inserted_date", e.target.value)}
                 />
@@ -716,11 +711,10 @@ export function PatientForm({
             onClick={() => set("meds", [...f.meds, newMedRow()])}
           >
             <Icon name="plus" />
-            Add medication
+            Add Medication
           </button>
         </div>
       </Section>
-
       {!patientId && (
         <Section title="Alert (optional)">
           <Field
@@ -738,7 +732,6 @@ export function PatientForm({
           </Field>
         </Section>
       )}
-
       {formError && (
         <div className="error-box" role="alert">
           {formError}
@@ -746,7 +739,7 @@ export function PatientForm({
       )}
       <div className="sticky-actions">
         <Button className="btn btn-primary grow" type="submit" disabled={busy}>
-          {busy ? "Saving…" : patientId ? "Save changes" : "Add patient"}
+          {busy ? "Saving…" : patientId ? "Save changes" : "Add Patient"}
         </Button>
       </div>
     </form>

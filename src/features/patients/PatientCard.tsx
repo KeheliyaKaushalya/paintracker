@@ -9,6 +9,7 @@ import { isActiveMed } from "../../domain/clinical/meds";
 import { isOpen, needsMyAck } from "../../domain/clinical/alerts";
 import { useAuth } from "../auth/AuthProvider";
 import { categoryLine } from "../../domain/clinical/category";
+import { displayLabel } from "../../domain/clinical/labels";
 
 function Tile({
   label,
@@ -86,7 +87,7 @@ export function PatientCard({
 
       {p.category !== "Surgery" && (
         <div className="row wrap" style={{ marginTop: 8 }}>
-          <Tag tone="info">{p.category}</Tag>
+          <Tag tone="info">{displayLabel(p.category)}</Tag>
           {categoryLine(p) && <span className="faint">{categoryLine(p)}</span>}
         </div>
       )}

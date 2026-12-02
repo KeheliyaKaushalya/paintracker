@@ -3,13 +3,13 @@ import { Link } from "react-router-dom";
 import { usePatients, useWards } from "../patients/hooks";
 import { ErrorBox, Spinner } from "../../shared/components/ui";
 import { RefreshButton } from "../../shared/components/RefreshButton";
-import { todayISO } from "../../domain/clinical/dates";
 import { isOpen } from "../../domain/clinical/alerts";
 import { latestPainRound } from "../../domain/clinical/rounds";
 import { dashboardGroups } from "./metrics";
 import { useAuth } from "../auth/AuthProvider";
 import { useOutboxItems } from "../../shared/components/background";
 import "./dashboard.css";
+import { todayISO, fmtStamp } from "../../domain/clinical/dates";
 
 type AlertKind = "notes" | "pain" | "assessment";
 export default function ClinicalDashboardPage() {
@@ -85,7 +85,7 @@ export default function ClinicalDashboardPage() {
       <div className="page-head">
         <div>
           <h1>Clinical Dashboard</h1>
-          <p className="muted">Pain management service overview</p>
+          <p className="muted">Pain Management Service Overview</p>
         </div>
         <RefreshButton keys={[["patients", "active"], ["wards"]]} />
       </div>
@@ -109,67 +109,71 @@ export default function ClinicalDashboardPage() {
               type="button"
               className="overview-alert-toggle"
               aria-expanded={open}
-              aria-controls="dashboard-alert-list"
+              aria-controls={open ? "dashboard-alert-list" : undefined}
               onClick={() => setOpen(!open)}
             >
-              <span className="overview-alert-heading">
+              <span className="overview-alert-header">
+                <span className="overview-alert-heading">
+                  <svg
+                    className="overview-alert-icon"
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M10.3 3.9 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                    <path d="M12 9v4" />
+                    <path d="M12 17h.01" />
+                  </svg>
+
+                  <span>Clinical Alerts</span>
+
+                  <strong className="overview-alert-count">
+                    {alerts.length}
+                  </strong>
+                </span>
+
                 <svg
-                  className="overview-alert-icon"
-                  width="22"
-                  height="22"
+                  className={`overview-alert-chevron ${open ? "is-open" : ""}`}
+                  width="18"
+                  height="18"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <path d="M10.3 3.9 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
-                  <path d="M12 9v4" />
-                  <path d="M12 17h.01" />
+                  <path d="m6 9 6 6 6-6" />
                 </svg>
-
-                <span>Clinical alerts</span>
-
-                <strong className="overview-alert-count">
-                  {alerts.length}
-                </strong>
               </span>
 
-              <svg
-                className={`overview-alert-chevron ${open ? "is-open" : ""}`}
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
+              <span className="overview-alert-summary">
+                <span className={noteCount > 0 ? "alert-text-red" : ""}>
+                  {noteCount} special Notes
+                </span>
+
+                <span className="alert-separator">·</span>
+
+                <span className={severeCount > 0 ? "alert-text-red" : ""}>
+                  {severeCount} Severe Pain
+                </span>
+
+                <span className="alert-separator">·</span>
+
+                <span
+                  className={notAssessedCount > 0 ? "alert-text-amber" : ""}
+                >
+                  {notAssessedCount} Not Assessed
+                </span>
+              </span>
             </button>
-
-            <p className="overview-alert-summary">
-              <span className={noteCount > 0 ? "alert-text-red" : ""}>
-                {noteCount} special notes
-              </span>
-
-              <span className="alert-separator">·</span>
-
-              <span className={severeCount > 0 ? "alert-text-red" : ""}>
-                {severeCount} severe pain
-              </span>
-
-              <span className="alert-separator">·</span>
-
-              <span className={notAssessedCount > 0 ? "alert-text-amber" : ""}>
-                {notAssessedCount} not assessed
-              </span>
-            </p>
             {open && (
               <div id="dashboard-alert-list" className="stack-s">
                 <div className="row wrap">
@@ -237,7 +241,7 @@ export default function ClinicalDashboardPage() {
               value={ward}
               onChange={(e) => setWard(e.target.value)}
             >
-              <option value="">All wards</option>
+              <option value="">All Wards</option>
               {wards.map((w) => (
                 <option key={w}>{w}</option>
               ))}
@@ -245,22 +249,22 @@ export default function ClinicalDashboardPage() {
           </div>
           <div className="dashboard-metrics">
             {[
-              ["Active patients", selected.length, "Currently admitted"],
-              ["Severe pain", g.severe.length, "Latest score ≥ 7"],
-              ["Active epidurals", g.epidural.length, "Recorded epidural flag"],
+              ["Active Patients", selected.length, "Currently Admitted"],
+              ["Severe Pain", g.severe.length, "Latest Score ≥ 7"],
+              ["Active Epidurals", g.epidural.length, "Recorded Epidural Flag"],
               [
-                "Assessed today",
+                "Assessed Today",
                 `${g.assessed.length}/${selected.length}`,
-                "Daily pain assessments",
+                "Daily Pain Assessments",
               ],
             ].map(([l, n, d]) => (
               <div key={l} className="card overview-metric">
                 <span>{l}</span>
                 <strong
                   className={
-                    l === "Severe pain"
+                    String(l).toLowerCase() === "severe pain"
                       ? "metric-severe"
-                      : l === "Assessed today"
+                      : String(l).toLowerCase() === "assessed today"
                       ? "metric-assessed"
                       : undefined
                   }
@@ -273,7 +277,7 @@ export default function ClinicalDashboardPage() {
           </div>
           <section className="card stack-s">
             <div className="row">
-              <strong>Daily assessment coverage</strong>
+              <strong>Daily Assessment Coverage</strong>
               <strong style={{ marginLeft: "auto" }}>
                 {selected.length ? `${coverage}%` : "—"}
               </strong>
@@ -282,15 +286,15 @@ export default function ClinicalDashboardPage() {
               className="overview-progress"
               max={100}
               value={coverage}
-              aria-label="Daily assessment coverage"
+              aria-label="Daily Assessment Coverage"
             />
             <p className="muted">
-              {g.assessed.length} assessed · {g.notAssessed.length} not assessed
-              today
+              {g.assessed.length} Assessed · {g.notAssessed.length} Not Assessed
+              Today
             </p>
           </section>
           <section className="card stack-s">
-            <strong>Ward overview</strong>
+            <strong>Ward Overview</strong>
             <div className="overview-table-wrap">
               <table className="overview-table">
                 <thead>
@@ -343,7 +347,7 @@ export default function ClinicalDashboardPage() {
             </div>
           </section>
           <section className="card stack-s">
-            <strong>Patient category distribution</strong>
+            <strong>Patient Category Distribution</strong>
             {[...categories]
               .sort(
                 ([a, countA], [b, countB]) =>
@@ -351,7 +355,13 @@ export default function ClinicalDashboardPage() {
               )
               .map(([c, n]) => (
                 <div key={c} className="overview-category">
-                  <span>{c}</span>
+                  <span>
+                    {c.toLowerCase() === "rib fracture"
+                      ? "Rib Fracture"
+                      : c.toLowerCase() === "difficult airway"
+                      ? "Difficult Airway"
+                      : c}
+                  </span>
                   <progress
                     className={`overview-progress category-progress ${
                       c === "Surgery" || c === "Postoperative"
@@ -374,7 +384,8 @@ export default function ClinicalDashboardPage() {
             )}
           </section>
           <p className="muted">
-            Data last updated: {new Date(q.dataUpdatedAt).toLocaleString()} ·{" "}
+            Data last updated:{" "}
+            {fmtStamp(new Date(q.dataUpdatedAt).toISOString())} ·{" "}
             {pending.length} local entries awaiting synchronization (excluded
             from counts).
           </p>

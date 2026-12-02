@@ -1,0 +1,478 @@
+/* =========================================================
+   PATIENT GROUPS
+   ========================================================= */
+
+.patient-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 16px;
+}
+
+/* =========================================================
+   GROUPING TOOLBAR
+   ========================================================= */
+
+.patient-group-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.patient-group-toolbar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.patient-group-toolbar-heading .label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.patient-group-toolbar-heading .muted {
+  font-size: 0.8rem;
+}
+
+/* =========================================================
+   GROUPING OPTIONS
+   ========================================================= */
+
+.patient-group-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 12px;
+  background: rgba(128, 128, 128, 0.06);
+}
+
+.patient-group-option {
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.patient-group-option:hover {
+  background: rgba(128, 128, 128, 0.08);
+}
+
+.patient-group-option.active {
+  background: #005762;
+  color: #ffffff;
+}
+
+/* =========================================================
+   EXPAND / COLLAPSE CONTROLS
+   ========================================================= */
+
+.patient-group-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.patient-group-actions > .muted {
+  font-size: 0.8rem;
+}
+
+.patient-group-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.patient-group-action-buttons .btn {
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   GROUP CARD
+   ========================================================= */
+
+.patient-group.card {
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+/* Icon | Ward information | Indicators | Chevron */
+
+.patient-group-header {
+  display: grid;
+  grid-template-columns:
+    auto
+    minmax(0, 1fr)
+    auto
+    auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 80px;
+  padding: 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.patient-group-header:hover {
+  background: rgba(128, 128, 128, 0.04);
+}
+
+.patient-group-header:focus-visible {
+  outline: 2px solid #629581;
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+
+/* =========================================================
+   GROUP ICON
+   ========================================================= */
+
+.patient-group-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(0, 87, 98, 0.09);
+  color: #005762;
+}
+
+/* =========================================================
+   GROUP INFORMATION
+   ========================================================= */
+
+.patient-group-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.patient-group-title {
+  font-size: 0.95rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.patient-group-count {
+  font-size: 0.78rem;
+  overflow-wrap: normal;
+}
+
+/* =========================================================
+   CLINICAL INDICATORS — TWO COLUMNS
+   ========================================================= */
+
+.patient-group-indicators {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  justify-items: stretch;
+  gap: 5px 6px;
+  min-width: 0;
+}
+
+/*
+   Urgent       Severe Pain
+   New Alerts   Open Alerts
+*/
+
+.patient-group-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Urgent review — red */
+
+.patient-group-urgent {
+  background: rgba(183, 110, 112, 0.16);
+  color: #a34d50;
+}
+
+/* Severe pain — orange */
+
+.patient-group-severe {
+  background: rgba(194, 103, 50, 0.15);
+  color: #b65b29;
+}
+
+/* New alerts — amber */
+
+.patient-group-new-alert {
+  background: rgba(196, 161, 93, 0.2);
+  color: #946820;
+}
+
+/* Open alerts — blue */
+
+.patient-group-open-alert {
+  background: rgba(100, 136, 176, 0.17);
+  color: #5279a5;
+}
+
+/* Zero or unavailable counts — neutral grey */
+
+.patient-group-indicator.is-zero {
+  background: rgba(128, 128, 128, 0.1);
+  color: var(--ink-faint, #6b7280);
+  font-weight: 500;
+}
+
+/* =========================================================
+   DARK MODE
+   ========================================================= */
+
+html[data-theme="dark"] .patient-group-icon {
+  background: rgba(98, 149, 129, 0.16);
+  color: #8fc4b1;
+}
+
+html[data-theme="dark"] .patient-group-urgent {
+  background: rgba(183, 110, 112, 0.2);
+  color: #e7a0a2;
+}
+
+html[data-theme="dark"] .patient-group-severe {
+  background: rgba(194, 103, 50, 0.2);
+  color: #efb18c;
+}
+
+html[data-theme="dark"] .patient-group-new-alert {
+  background: rgba(196, 161, 93, 0.2);
+  color: #e5c47f;
+}
+
+html[data-theme="dark"] .patient-group-open-alert {
+  background: rgba(100, 136, 176, 0.2);
+  color: #a6c4e7;
+}
+
+html[data-theme="dark"] .patient-group-indicator.is-zero {
+  background: rgba(255, 255, 255, 0.07);
+  color: #a0aab6;
+}
+
+/* =========================================================
+   SYSTEM DARK MODE
+   ========================================================= */
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) .patient-group-icon {
+    background: rgba(98, 149, 129, 0.16);
+    color: #8fc4b1;
+  }
+
+  html:not([data-theme]) .patient-group-urgent {
+    background: rgba(183, 110, 112, 0.2);
+    color: #e7a0a2;
+  }
+
+  html:not([data-theme]) .patient-group-severe {
+    background: rgba(194, 103, 50, 0.2);
+    color: #efb18c;
+  }
+
+  html:not([data-theme]) .patient-group-new-alert {
+    background: rgba(196, 161, 93, 0.2);
+    color: #e5c47f;
+  }
+
+  html:not([data-theme]) .patient-group-open-alert {
+    background: rgba(100, 136, 176, 0.2);
+    color: #a6c4e7;
+  }
+
+  html:not([data-theme]) .patient-group-indicator.is-zero {
+    background: rgba(255, 255, 255, 0.07);
+    color: #a0aab6;
+  }
+}
+
+/* =========================================================
+   EXPANSION CHEVRON
+   ========================================================= */
+
+.patient-group-chevron {
+  flex-shrink: 0;
+  opacity: 0.65;
+  transition: transform 180ms ease;
+}
+
+.patient-group-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* =========================================================
+   EXPANDED PATIENT CARDS
+   ========================================================= */
+
+.patient-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-top: 1px solid rgba(128, 128, 128, 0.15);
+}
+
+.patient-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* =========================================================
+   MOBILE LAYOUT
+   ========================================================= */
+
+@media (max-width: 480px) {
+  .patient-group-header {
+    gap: 8px;
+    padding: 12px 10px;
+    min-height: 76px;
+  }
+
+  .patient-group-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+
+  .patient-group-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .patient-group-title {
+    font-size: 0.88rem;
+  }
+
+  .patient-group-count {
+    font-size: 0.72rem;
+  }
+
+  .patient-group-indicators {
+    gap: 4px;
+  }
+
+  .patient-group-indicator {
+    padding: 4px 6px;
+    font-size: 0.65rem;
+  }
+
+  .patient-group-chevron {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* =========================================================
+   SMALL MOBILE SCREENS
+   ========================================================= */
+
+@media (max-width: 380px) {
+  .patient-group-header {
+    gap: 6px;
+    padding: 10px 8px;
+  }
+
+  .patient-group-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .patient-group-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .patient-group-title {
+    font-size: 0.82rem;
+  }
+
+  .patient-group-count {
+    font-size: 0.68rem;
+  }
+
+  .patient-group-indicators {
+    gap: 3px;
+  }
+
+  .patient-group-indicator {
+    padding: 4px 5px;
+    font-size: 0.62rem;
+  }
+
+  .patient-group-chevron {
+    width: 14px;
+    height: 14px;
+  }
+
+  .patient-group-action-buttons .btn {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+
+/* Extremely narrow screens: preserve readable indicators. */
+
+@media (max-width: 320px) {
+  .patient-group-icon {
+    display: none;
+  }
+
+  .patient-group-header {
+    grid-template-columns:
+      minmax(0, 1fr)
+      auto
+      auto;
+  }
+}
+
+/* =========================================================
+   ACCESSIBILITY
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .patient-group-header,
+  .patient-group-option,
+  .patient-group-chevron {
+    transition: none;
+  }
+}

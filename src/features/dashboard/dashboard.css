@@ -386,3 +386,45 @@
   background: #629581;
   border-radius: 999px;
 }
+
+/* Entire clinical alert header is clickable */
+.card.overview-alerts {
+  padding: 0;
+}
+
+.overview-alert-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.overview-alert-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.overview-alert-toggle .overview-alert-summary {
+  margin: 0;
+}
+
+.overview-alert-toggle:hover {
+  background: rgba(128, 128, 128, 0.04);
+}
+
+.overview-alert-toggle:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Expanded alert content */
+#dashboard-alert-list {
+  padding: 0 16px 16px;
+}

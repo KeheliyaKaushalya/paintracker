@@ -1,6 +1,6 @@
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Today's date as YYYY-MM-DD in the device's local time (not UTC). */
+/** Local date as YYYY-MM-DD, not UTC. */
 export function todayISO(d: Date = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
@@ -25,7 +25,7 @@ export function daysBetween(from: string, to: string): number {
   );
 }
 
-/** Post-operative day. POD 0 is the day of surgery. Returns null when there is no surgery date. */
+/** Post-operative day. POD 0 is the day of surgery. */
 export function computePOD(
   surgeryDate: string | null | undefined,
   today: string = todayISO(),
@@ -35,35 +35,17 @@ export function computePOD(
   return n < 0 ? null : n;
 }
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-/** "2026-10-20" -> "20 Oct" */
+/** Display date as YYYY-MM-DD. */
 export function fmtDate(date: string | null | undefined): string {
-  if (!date) return "";
-  const d = parseISO(date);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return date ? todayISO(parseISO(date)) : "";
 }
 
-/** "2026-10-20" -> "20 Oct 2026" */
+/** Display date as YYYY-MM-DD. */
 export function fmtDateLong(date: string | null | undefined): string {
-  if (!date) return "";
-  return `${fmtDate(date)} ${parseISO(date).getFullYear()}`;
+  return fmtDate(date);
 }
 
-/** Unix seconds for a local date + time (used by the chart). */
+/** Unix seconds for a local date + time. */
 export function toUnixSeconds(
   date: string,
   time: string | null | undefined,
@@ -76,9 +58,9 @@ export function toUnixSeconds(
   return Math.floor(d.getTime() / 1000);
 }
 
-/** "2026-11-17T09:30:00Z" -> "17 Nov 2026, 15:00" in the device's local time. */
+/** Display timestamp as YYYY-MM-DD, HH:mm in local time. */
 export function fmtStamp(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
-  return `${fmtDateLong(todayISO(d))}, ${nowHHMM(d)}`;
+  return `${todayISO(d)}, ${nowHHMM(d)}`;
 }

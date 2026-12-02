@@ -5,6 +5,7 @@ import { useTheme } from "../../styles/useTheme";
 import { toUnixSeconds } from "../../domain/clinical/dates";
 import type { Round } from "../../domain/clinical/models";
 import { oldestFirst } from "../../domain/clinical/rounds";
+import { todayISO } from "../../domain/clinical/dates";
 
 const cssVar = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() ||
@@ -35,10 +36,7 @@ export default function PainChart({ rounds }: { rounds: Round[] }) {
     const grid = { stroke: cssVar("--line"), width: 1 };
     const stamp = (v: number) => {
       const d = new Date(v * 1000);
-      const day = d.toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-      });
+      const day = todayISO(d);
       return `${day}\n${String(d.getHours()).padStart(2, "0")}:${String(
         d.getMinutes(),
       ).padStart(2, "0")}`;

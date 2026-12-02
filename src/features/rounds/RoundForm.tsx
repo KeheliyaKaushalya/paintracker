@@ -24,6 +24,7 @@ import {
 
 import { OptionalPain } from "./OptionalPain";
 import { initialValues } from "./roundFormValues";
+import { DateInput } from "../../shared/components/DateInput";
 
 export function RoundForm({
   patient,
@@ -135,10 +136,9 @@ export function RoundForm({
       <div className="card stack">
         <div className="row2">
           <Field id="round_date" label="Date" error={err("round_date")}>
-            <input
+            <DateInput
               id="round_date"
               className="input"
-              type="date"
               aria-invalid={bad("round_date")}
               value={f.round_date}
               onChange={(e) => set("round_date", e.target.value)}

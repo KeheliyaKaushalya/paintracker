@@ -122,7 +122,7 @@ describe("dates", () => {
     expect(daysBetween("2026-10-30", "2026-11-02")).toBe(3);
   });
   it("formats", () => {
-    expect(fmtDate("2026-10-20")).toBe("20 Oct");
+    expect(fmtDate("2026-10-20")).toBe("2026-10-20");
     expect(hhmm("08:05:00")).toBe("08:05");
   });
   it("turns date + time into chart seconds, with session defaults", () => {

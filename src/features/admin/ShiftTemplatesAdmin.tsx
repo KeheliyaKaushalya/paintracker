@@ -95,7 +95,7 @@ export function ShiftTemplatesAdmin() {
             }, "Shift added")
           }
         >
-          Add shift
+          Add Shift
         </button>
         <p className="hint" style={{ marginTop: 8 }}>
           If the end time is not after the start time, the shift runs overnight

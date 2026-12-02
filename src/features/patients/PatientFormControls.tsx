@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Field } from "../../shared/components/ui";
+import { displayLabel } from "../../domain/clinical/labels";
 
 export function Section({
   title,
@@ -41,7 +42,7 @@ export function Choice({
             aria-pressed={value === o}
             onClick={() => onChange(value === o ? "" : o)}
           >
-            {o}
+            {displayLabel(o)}
           </button>
         ))}
       </div>
@@ -66,7 +67,7 @@ export function Toggle({
       onClick={() => onChange(!on)}
     >
       {on ? "✓ " : ""}
-      {label}
+      {displayLabel(label)}
     </button>
   );
 }
@@ -94,7 +95,7 @@ export function Select({
       >
         {options.map((o) => (
           <option key={o} value={o}>
-            {o}
+            {displayLabel(o)}
           </option>
         ))}
       </select>

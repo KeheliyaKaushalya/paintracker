@@ -7,6 +7,7 @@ import {
   P1,
   type MockState,
 } from "./mockBackend";
+import { MIN_PASSWORD_LENGTH } from "../src/domain/clinical/constants";
 
 let state: MockState;
 
@@ -784,8 +785,10 @@ test("changing your password: too short and mismatched are refused, then it work
 
   await page.getByRole("button", { name: "Change password" }).click();
 
-  await expect(page.getByText("Use at least 12 characters.")).toBeVisible();
-
+  await expect(
+    page.getByText(`Use at least ${MIN_PASSWORD_LENGTH} characters.`),
+  ).toBeVisible();
+  
   await page.getByLabel("New password").fill("a-long-new-passphrase");
 
   await page.getByLabel("Type it again").fill("something-different-1");

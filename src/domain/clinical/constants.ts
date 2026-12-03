@@ -101,4 +101,4 @@ export const EPIDURAL_LEVELS: string[] = (() => {
 /** Sign out after this long without touching the app (also counts time spent in the background). */
 export const IDLE_LOGOUT_MS = 5 * 60 * 1000;
 export const APP_VERSION = "1.0.0";
-export const MIN_PASSWORD_LENGTH = 12;
+export const MIN_PASSWORD_LENGTH = 8;

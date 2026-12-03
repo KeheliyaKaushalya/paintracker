@@ -6,6 +6,7 @@ import { LoginPage } from "../features/auth/LoginPage";
 import { RequireAdmin, RequireAuth } from "../features/auth/RequireAuth";
 import { BoardPage } from "../features/patients/BoardPage";
 import { configError } from "../infrastructure/supabase/supabase";
+import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
 import { SetPasswordPage } from "../features/auth/SetPasswordPage";
 const ClinicalDashboardPage = lazy(() => import("../features/dashboard/ClinicalDashboardPage"));
 const DischargedPage = lazy(() =>
@@ -67,6 +68,7 @@ export default function App() {
     <Suspense fallback={<Spinner />}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/set-password" element={<SetPasswordPage />} />
         <Route element={<RequireAuth />}>
           <Route element={<Layout />}>

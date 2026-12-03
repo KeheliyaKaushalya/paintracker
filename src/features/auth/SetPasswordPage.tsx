@@ -1,339 +1,98 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { createClient } from "@supabase/supabase-js";
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { Button, Field } from '../../shared/components/ui';
+import { useSubmission } from '../../shared/hooks/useSubmission';
+import { MIN_PASSWORD_LENGTH } from '../../domain/clinical/constants';
+import { isolatedAuthClient, readPasswordLink, readableAuthError, validatePassword, isVerifiedEmailSession } from './accountApi';
+import { useAuth } from "./AuthProvider";
+import { PasswordInput } from './PasswordInput';
 
-import {
-  Button,
-  Field,
-  Spinner,
-} from "../../shared/components/ui";
-
-import { useSubmission } from "../../shared/hooks/useSubmission";
-import { MIN_PASSWORD_LENGTH } from "../../domain/clinical/constants";
-import type { Database } from "../../infrastructure/supabase/database.types";
-
-type State = "checking" | "ready" | "invalid" | "success";
-
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-// Separate client exclusively for invitation and recovery flows.
-// Never reuse the normal application's authenticated session.
-const passwordClient = createClient<Database>(
-  url || "http://localhost:54321",
-  key || "missing-key",
-  {
-    auth: {
-      storageKey: "paintracker-password-setup",
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  },
-);
-
+type State='verify'|'ready'|'invalid'|'success';
+// For default email links, bind each Auth request to the exact verified access
+// token. Do not import or refresh the link's session in any Supabase client.
+async function linkAuthRequest(path:string,accessToken:string,method:'PUT'|'POST',body?:object) {
+  const url=import.meta.env.VITE_SUPABASE_URL;
+  const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if(!url||!key) throw new Error('Auth configuration missing');
+  const response=await fetch(`${url.replace(/\/$/,'')}/auth/v1/${path}`,{
+    method,headers:{apikey:key,Authorization:`Bearer ${accessToken}`,'Content-Type':'application/json'},
+    body:body?JSON.stringify(body):undefined,cache:'no-store',credentials:'omit',redirect:'error',
+  });
+  if(!response.ok) {
+    const detail=await response.json().catch(()=>null);
+    throw Object.assign(new Error('Authentication request failed'),{code:detail?.error_code??detail?.code});
+  }
+  return response;
+}
 export function SetPasswordPage() {
-  const navigate = useNavigate();
-  const started = useRef(false);
-  const expectedUserId = useRef<string | null>(null);
-
-  const [state, setState] = useState<State>("checking");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  const { busy, begin, end } = useSubmission();
-
-  useEffect(() => {
-    if (started.current) return;
-
-    started.current = true;
-
-    async function init() {
-      try {
-        const hashParams = new URLSearchParams(
-          window.location.hash.replace(/^#/, ""),
-        );
-
-        const queryParams = new URLSearchParams(
-          window.location.search,
-        );
-
-        const accessToken = hashParams.get("access_token");
-        const refreshToken = hashParams.get("refresh_token");
-        const type = hashParams.get("type");
-
-        const linkError =
-          hashParams.get("error") ||
-          hashParams.get("error_code") ||
-          queryParams.get("error") ||
-          queryParams.get("error_code");
-
-        // Remove sensitive tokens from the address bar.
-        window.history.replaceState(
-          null,
-          "",
-          window.location.pathname,
-        );
-
-        // Reject expired or invalid links.
-        if (linkError) {
-          setState("invalid");
-          return;
-        }
-
-        // Only accept invitation and password recovery links.
-        if (type !== "invite" && type !== "recovery") {
-          setState("invalid");
-          return;
-        }
-
-        // Never fall back to an existing application session.
-        if (!accessToken || !refreshToken) {
-          setState("invalid");
-          return;
-        }
-
-        const {
-          data: sessionData,
-          error: sessionError,
-        } = await passwordClient.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        });
-
-        if (sessionError || !sessionData.session) {
-          setState("invalid");
-          return;
-        }
-
-        // Verify the authenticated user with Supabase.
-        const {
-          data: { user },
-          error: userError,
-        } = await passwordClient.auth.getUser();
-
-        if (
-          userError ||
-          !user ||
-          user.id !== sessionData.session.user.id
-        ) {
-          setState("invalid");
-          return;
-        }
-
-        expectedUserId.current = user.id;
-
-        setEmail(user.email ?? "");
-        setState("ready");
-      } catch {
-        setState("invalid");
-      }
-    }
-
-    void init();
-  }, []);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-
-    if (state !== "ready") return;
-
+  const {session,signOut}=useAuth();
+  const [link,setLink]=useState(()=>readPasswordLink(window.location.hash,window.location.search));
+  const [state,setState]=useState<State>(link?'verify':'invalid');
+  const client=useRef<ReturnType<typeof isolatedAuthClient>|null>(null);
+  const expected=useRef<string|null>(null);
+  const bearer=useRef<string|null>(null);
+  const [email,setEmail]=useState('');
+  const [password,setPassword]=useState('');
+  const [confirm,setConfirm]=useState('');
+  const [error,setError]=useState<string|null>(null);
+  const {busy,begin,end}=useSubmission();
+  useEffect(()=>{
+    // Remove credentials from browser history. Default Supabase links are already redeemed before redirect.
+    window.history.replaceState(window.history.state,'',window.location.pathname);
+    return ()=>{ const c=client.current; const token=bearer.current; client.current=null; expected.current=null; bearer.current=null; if(token) void linkAuthRequest('logout?scope=local',token,'POST').catch(()=>undefined); else if(c) void c.auth.signOut({scope:'local'}).catch(()=>undefined); };
+  },[]);
+  async function verify() {
+    if (!link||!begin()) return;
     setError(null);
-
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(
-        `Use at least ${MIN_PASSWORD_LENGTH} characters`,
-      );
-      return;
-    }
-
-    if (password !== confirm) {
-      setError("The two passwords do not match");
-      return;
-    }
-
-    if (!begin()) return;
-
     try {
-      // Verify the session again before changing the password.
-      const {
-        data: { user },
-        error: userError,
-      } = await passwordClient.auth.getUser();
-
-      if (
-        userError ||
-        !user ||
-        !expectedUserId.current ||
-        user.id !== expectedUserId.current
-      ) {
-        setState("invalid");
-        return;
+      const c=isolatedAuthClient(); client.current=c;
+      if('accessToken' in link) {
+        const {data:verified,error:verifyError}=await c.auth.getUser(link.accessToken);
+        if(verifyError||!verified.user?.email||!isVerifiedEmailSession(link.accessToken,verified.user.id)) {setState('invalid');return;}
+        bearer.current=link.accessToken;
+        expected.current=verified.user.id;setEmail(verified.user.email);setState('ready');
+      } else {
+        const {data,error}=await c.auth.verifyOtp({token_hash:link.token,type:link.type});
+        if(error||!data.session||!data.user) {setState('invalid');return;}
+        const {data:verified,error:verifyError}=await c.auth.getUser();
+        if(verifyError||!verified.user?.email||verified.user.id!==data.user.id) {setState('invalid');return;}
+        expected.current=verified.user.id;setEmail(verified.user.email);setState('ready');
       }
-
-      const { error: updateError } =
-        await passwordClient.auth.updateUser({
-          password,
-        });
-
-      if (updateError) {
-        setError(updateError.message);
-        return;
+    } catch {setState('invalid');}
+    finally {setLink(null);end();}
+  }
+  async function submit(e:FormEvent) {
+    e.preventDefault(); if(state!=='ready') return;
+    const invalid=validatePassword(password,confirm);setError(invalid);if(invalid||!begin()) return;
+    try {
+      const c=client.current; if(!c||!expected.current) {setState('invalid');return;}
+      const token=bearer.current;
+      const {data,error}=token?await c.auth.getUser(token):await c.auth.getUser();
+      if(error||data.user?.id!==expected.current||data.user.email!==email|| (token&&!isVerifiedEmailSession(token,data.user.id))) {setState('invalid');return;}
+      if(token) {
+        const response=await linkAuthRequest('user',token,'PUT',{password});
+        const updated=await response.json();
+        if(updated?.id!==expected.current) {setState('invalid');return;}
+      } else {
+        const {error:updateError}=await c.auth.updateUser({password});
+        if(updateError) {setError(readableAuthError(updateError));return;}
       }
-
-      // Password update succeeded.
-      setPassword("");
-      setConfirm("");
-      expectedUserId.current = null;
-
-      setState("success");
-
-      // End only the temporary password setup session.
-      await passwordClient.auth
-        .signOut({ scope: "local" })
-        .catch(() => undefined);
-    } catch {
-      setError(
-        "Could not complete the request. Please try again.",
-      );
-    } finally {
-      end();
-    }
+      const target=expected.current;
+      setPassword('');setConfirm('');expected.current=null;setState('success');
+      // Global revocation applies only to the verified target; the SQL trigger also invalidates clinical JWTs immediately.
+      if(token) await linkAuthRequest('logout?scope=global',token,'POST').catch(()=>undefined);
+      else await c.auth.signOut({scope:'global'}).catch(()=>undefined);
+      bearer.current=null;client.current=null;
+      if(session?.user.id===target) await signOut();
+    } catch(e) {setError(readableAuthError(e));}
+    finally {end();}
   }
-
-  if (state === "checking") {
-    return <Spinner label="Verifying your secure link" />;
-  }
-
-  return (
-    <div className="login-wrap">
-      <form
-        className="login-card"
-        onSubmit={submit}
-        noValidate
-      >
-        <h1 style={{ fontSize: 20 }}>
-          {state === "success"
-            ? "Password saved"
-            : "Set your password"}
-        </h1>
-
-        {state === "invalid" ? (
-          <>
-            <div className="error-box" role="alert">
-              This invitation or password recovery link is
-              invalid, expired or has already been used.
-              Ask an administrator to send a new link.
-            </div>
-
-            <Button
-              className="btn btn-primary btn-block"
-              type="button"
-              onClick={() =>
-                navigate("/login", { replace: true })
-              }
-            >
-              Back to login
-            </Button>
-          </>
-        ) : state === "success" ? (
-          <>
-            <p role="status">
-              Your password has been saved successfully.
-              You can now sign in using your email address
-              and new password.
-            </p>
-
-            {email && (
-              <p className="muted">
-                Account: <strong>{email}</strong>
-              </p>
-            )}
-
-            <Button
-              className="btn btn-primary btn-block"
-              type="button"
-              onClick={() =>
-                navigate("/login", { replace: true })
-              }
-            >
-              Continue to login
-            </Button>
-          </>
-        ) : (
-          <>
-            {email && (
-              <div
-                style={{
-                  padding: "12px",
-                  borderRadius: "10px",
-                  background: "rgba(128, 128, 128, 0.08)",
-                  overflowWrap: "anywhere",
-                }}
-              >
-                <div className="muted">
-                  Setting password for
-                </div>
-
-                <strong>{email}</strong>
-              </div>
-            )}
-
-            <Field
-              id="sp-pw"
-              label="New password"
-              hint={`At least ${MIN_PASSWORD_LENGTH} characters`}
-            >
-              <input
-                id="sp-pw"
-                className="input"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                disabled={busy}
-                onChange={(e) =>
-                  setPassword(e.target.value)
-                }
-              />
-            </Field>
-
-            <Field
-              id="sp-pw2"
-              label="Confirm password"
-            >
-              <input
-                id="sp-pw2"
-                className="input"
-                type="password"
-                autoComplete="new-password"
-                value={confirm}
-                disabled={busy}
-                onChange={(e) =>
-                  setConfirm(e.target.value)
-                }
-              />
-            </Field>
-
-            {error && (
-              <div className="error-box" role="alert">
-                {error}
-              </div>
-            )}
-
-            <Button
-              className="btn btn-primary btn-block"
-              type="submit"
-              disabled={
-                busy || !password || !confirm
-              }
-            >
-              {busy ? "Saving..." : "Save password"}
-            </Button>
-          </>
-        )}
-      </form>
-    </div>
-  );
+  return <div className="login-wrap"><form className="login-card" onSubmit={submit} noValidate>
+    <h1 style={{fontSize:20}}>{state==='success'?'Password saved':'Set your password'}</h1>
+    {state==='verify'&&<><p className="muted">Verify your one-time email link before setting a password. This will not use any account already signed in on this device.</p><Button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={()=>void verify()}>{busy?'Verifying…':'Verify secure link'}</Button></>}
+    {state==='invalid'&&<><div className="error-box" role="alert">This invitation or recovery link is invalid, expired, already used, or from an older version. Request a new link.</div><Link to="/forgot-password">Request a new link</Link></>}
+    {state==='success'&&<><p role="status">Your password was saved for <strong>{email}</strong>. Sign in with your new password. Administrator approval may still be required. {session&&session.user.email!==email?"Another account is signed in on this device. Sign out of that account before signing into this one.":""}</p></>}
+    {state==='ready'&&<><div className="card" style={{overflowWrap:'anywhere'}}><div className="muted">Setting password for</div><strong>{email}</strong></div><Field id="sp-pw" label="New password" hint={`At least ${MIN_PASSWORD_LENGTH} characters`}><PasswordInput id="sp-pw" visibilityLabel="new password" autoComplete="new-password" value={password} disabled={busy} onChange={e=>setPassword(e.target.value)}/></Field><Field id="sp-pw2" label="Confirm password"><PasswordInput id="sp-pw2" visibilityLabel="confirmation password" autoComplete="new-password" value={confirm} disabled={busy} onChange={e=>setConfirm(e.target.value)}/></Field>{error&&<div className="error-box" role="alert">{error}</div>}<Button type="submit" className="btn btn-primary btn-block" disabled={busy||!password||!confirm}>{busy?'Saving…':'Save password'}</Button></>}
+    {!busy&&<Link to="/login">{state==='success'?'Continue to login':'Back to login'}</Link>}
+  </form></div>;
 }

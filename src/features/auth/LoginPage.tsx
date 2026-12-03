@@ -2,9 +2,11 @@ import "../../styles/branding.css";
 import { Button } from "../../shared/components/ui";
 import { useSubmission } from "../../shared/hooks/useSubmission";
 import { useState, type FormEvent } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Field, Spinner } from "../../shared/components/ui";
 import { supabase } from "../../infrastructure/supabase/supabase";
+import { PasswordInput } from "./PasswordInput";
+import { readableAuthError } from "./accountApi";
 import { useAuth } from "./AuthProvider";
 
 export function LoginPage() {
@@ -29,18 +31,7 @@ export function LoginPage() {
         password,
       });
       if (error) {
-        const code = (error as { code?: string }).code;
-        if (/network|fetch/i.test(error.message)) {
-          setError("Can't reach the server. Check your connection.");
-        } else if (code === "invalid_credentials") {
-          setError("Email or password is not correct.");
-        } else if (code === "email_not_confirmed") {
-          setError(
-            "This email has not been confirmed yet. Ask an administrator to confirm it.",
-          );
-        } else {
-          setError(`Sign-in failed: ${error.message}`);
-        }
+        setError(readableAuthError(error));
         return;
       }
       const from = (location.state as { from?: string } | null)?.from;
@@ -54,7 +45,7 @@ export function LoginPage() {
 
   return (
     <div className="login-wrap official-login">
-      <form className="login-card" onSubmit={submit} noValidate>
+      <form className="login-card" onSubmit={submit} >
         <div className="row">
           
           <div>
@@ -71,17 +62,18 @@ export function LoginPage() {
             autoComplete="username"
             autoCapitalize="off"
             required
+            disabled={busy}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
         </Field>
         <Field id="password" label="Password">
-          <input
+          <PasswordInput
             id="password"
             className="input"
-            type="password"
             autoComplete="current-password"
             required
+            disabled={busy}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
@@ -98,6 +90,7 @@ export function LoginPage() {
         >
           {busy ? "Signing in…" : "Sign in"}
         </Button>
+        <Link to="/forgot-password">Forgot password?</Link>
         <p className="faint">
           There is no sign-up. Ask an administrator to invite you.
         </p>

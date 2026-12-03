@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ConfirmDialog, ErrorBox, Spinner } from "../../shared/components/ui";
 import { useToast } from "../../shared/components/Toast";
 import { supabase } from "../../infrastructure/supabase/supabase";
+import { verifyCurrentPassword } from "../auth/accountApi";
 import { useAuth } from "../auth/AuthProvider";
 import { useWards, useWardCounts } from "./management";
 import { exportRecords, type ExportKind } from "./exports";
@@ -200,14 +201,10 @@ export function ExportsPanel() {
   async function run(kind: ExportKind) {
     setBusy(true);
     try {
-      const email = session?.user.email;
-      if (!email) throw new Error("Sign in again");
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      if (!session?.user.email) throw new Error("Sign in again");
+      const verified = await verifyCurrentPassword(session.user.email, password, session.user.id);
+      await verified.auth.signOut({scope:"local"});
       setPassword("");
-      if (error) throw new Error("Password verification failed");
       await exportRecords(kind, scope, identify);
       toast("Export prepared");
     } catch (e) {

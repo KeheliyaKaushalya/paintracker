@@ -1,0 +1,47 @@
+/* Board alert summary, shared by Patients and Rounds. */
+.board-ack-warning {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--warn);
+  border-radius: 10px;
+  background: var(--warn-tint);
+  color: var(--ink);
+}
+
+.board-ack-warning__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  color: var(--warn);
+}
+
+.board-ack-warning__icon .ico {
+  width: 24px;
+  height: 24px;
+}
+
+.board-ack-warning__content {
+  min-width: 0;
+  flex: 1;
+}
+
+.board-ack-warning__content strong {
+  display: block;
+  color: var(--warn);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.board-ack-warning__content p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}

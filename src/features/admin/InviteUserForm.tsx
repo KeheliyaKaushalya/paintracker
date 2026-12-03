@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useToast } from '../../shared/components/Toast'
 import { Field } from '../../shared/components/ui'
 import { ROLES } from '../../domain/clinical/constants'
@@ -13,6 +13,7 @@ export function InviteUserForm() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Role>('nurse')
+  const lock=useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -20,15 +21,19 @@ export function InviteUserForm() {
     setError(null)
     if (!name.trim()) { setError('Enter the full name'); return }
     if (!email.trim()) { setError('Enter the email address'); return }
+    if(lock.current) return
+    lock.current=true
     setBusy(true)
     try {
       await inviteUser({ email: email.trim(), full_name: name.trim(), role })
       await qc.invalidateQueries({ queryKey: ['profiles'] })
+      await qc.invalidateQueries({ queryKey: ['accounts'] })
       toast(`Invite sent to ${email.trim()}`)
       setName(''); setEmail(''); setRole('nurse'); setOpen(false)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send the invite')
     } finally {
+      lock.current=false
       setBusy(false)
     }
   }
@@ -46,7 +51,7 @@ export function InviteUserForm() {
       <Field id="iu-email" label="Email">
         <input id="iu-email" className="input" type="email" inputMode="email" autoCapitalize="off" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
-      <Field id="iu-role" label="Role" hint="They can sign in as soon as they set a password. No further approval is needed.">
+      <Field id="iu-role" label="Role" hint="They must activate their account and receive separate administrator approval.">
         <select id="iu-role" className="input" value={role} onChange={(e) => setRole(e.target.value as Role)}>
           {ROLES.map((r) => <option key={r} value={r}>{r.charAt(0).toUpperCase() + r.slice(1)}</option>)}
         </select>

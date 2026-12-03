@@ -3,7 +3,7 @@ begin;
 create function pg_temp.run_as(uid uuid, stmt text) returns text language plpgsql as $$
 begin
   perform set_config('request.jwt.claims',
-    case when uid is null then '' else json_build_object('sub', uid, 'role', 'authenticated')::text end, true);
+    case when uid is null then '' else json_build_object('sub', uid, 'role', 'authenticated', 'session_id', uid, 'amr', json_build_array(json_build_object('method','password')))::text end, true);
   execute case when uid is null then 'set local role anon' else 'set local role authenticated' end;
   begin
     execute stmt;
@@ -19,7 +19,7 @@ create function pg_temp.count_as(uid uuid, stmt text) returns bigint language pl
 declare n bigint;
 begin
   perform set_config('request.jwt.claims',
-    case when uid is null then '' else json_build_object('sub', uid, 'role', 'authenticated')::text end, true);
+    case when uid is null then '' else json_build_object('sub', uid, 'role', 'authenticated', 'session_id', uid, 'amr', json_build_array(json_build_object('method','password')))::text end, true);
   execute case when uid is null then 'set local role anon' else 'set local role authenticated' end;
   begin
     execute stmt into n;
@@ -59,8 +59,10 @@ begin
   perform pg_temp.check_that((select count(*) from public.profiles where id in (admin_id, nurse_id, pending_id)) = 3,
     'a profile row is created automatically for each new login');
   perform pg_temp.check_that(not (select active from public.profiles where id = pending_id), 'new users start INACTIVE');
-  update public.profiles set role = 'admin', active = true where id = admin_id;
-  update public.profiles set role = 'nurse', active = true where id = nurse_id;
+  update public.profiles set role = 'admin', active = true, account_status='approved', activated_at=now() where id = admin_id;
+  update public.profiles set role = 'nurse', active = true, account_status='approved', activated_at=now() where id = nurse_id;
+  insert into auth.sessions(id,user_id,created_at,updated_at) select id,id,clock_timestamp(),clock_timestamp() from auth.users where id in (admin_id,nurse_id,pending_id);
+  insert into public.account_sessions(id,user_id,started_at,last_activity) select id,user_id,created_at,now() from auth.sessions where id in (admin_id,nurse_id,pending_id);
   insert into public.patients (id, bht, full_name, age, sex, ward, created_by)
     values (pid, 'TEST/0001', 'Test Patient', 61, 'M', '7A', admin_id);
     select count(*) into base_rounds from public.rounds;
@@ -310,7 +312,7 @@ begin
   perform pg_temp.run_as(pending_id, format($q$update public.profiles set active = true where id = '%s'$q$, pending_id));
   perform pg_temp.check_that(not (select active from public.profiles where id = pending_id),
     'a user cannot approve themselves');
-  r := pg_temp.run_as(admin_id, format($q$update public.profiles set active = true where id = '%s'$q$, pending_id));
+  r := pg_temp.run_as(admin_id, format($q$select public.account_manage('%s','approve')$q$, pending_id));
   perform pg_temp.check_that(r = 'ok' and (select active from public.profiles where id = pending_id),
     'an admin can approve a user');
   perform pg_temp.check_that(pg_temp.count_as(nurse_id, 'select count(*) from public.audit_log') = 0,
@@ -324,6 +326,16 @@ begin
   select count(*) into n from public.audit_log where table_name = 'rounds' and action = 'INSERT';
   perform pg_temp.check_that(n >= 3, 'every round that was added is in the audit log');
 
+  perform pg_temp.check_that(pg_temp.count_as(pending_id,'select count(*) from public.patients')=0,'approval alone does not activate account or revive old sessions');
+  perform pg_temp.check_that(pg_temp.run_as(nurse_id,format($q$select public.account_manage('%s','suspend')$q$,admin_id)) like 'error%','nurse cannot invoke admin lifecycle RPC');
+  perform pg_temp.check_that(pg_temp.run_as(admin_id,format($q$select public.account_manage('%s','suspend')$q$,admin_id)) like 'error%','admin cannot suspend self');
+  perform pg_temp.check_that(pg_temp.run_as(nurse_id,$q$select * from public.account_audit$q$) like 'error%','nurse cannot query account audit table');
+  perform pg_temp.check_that(pg_temp.run_as(nurse_id,$q$select public.account_audit_list()$q$) like 'error%','nurse cannot query audit RPC');
+  perform pg_temp.check_that(pg_temp.run_as(admin_id,$q$select public.account_audit_list()$q$)='ok','admin can query account audit RPC');
+  perform pg_temp.check_that(pg_temp.run_as(admin_id,format($q$select public.account_manage('%s','suspend')$q$,nurse_id))='ok','admin suspends nurse');
+  perform pg_temp.check_that(pg_temp.count_as(nurse_id,'select count(*) from public.patients')=0,'suspended user old JWT is denied');
+  perform pg_temp.check_that(pg_temp.run_as(admin_id,format($q$select public.account_manage('%s','reactivate')$q$,nurse_id))='ok','admin reactivates nurse');
+  perform pg_temp.check_that(pg_temp.count_as(nurse_id,'select count(*) from public.patients')=0,'reactivation does not revive an old JWT');
   raise notice '=================================';
   raise notice 'ALL SECURITY TESTS PASSED';
   raise notice '=================================';

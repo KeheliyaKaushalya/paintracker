@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   freshState,
+  jwt,
   installMockBackend,
   ME,
   NURSE2,
@@ -24,6 +25,7 @@ async function start(page: Page, over: Partial<MockState> = {}) {
 
   if (over.active === false) {
     state.profiles[0].active = false;
+    state.profiles[0].account_status = "pending";
   }
 
   await installMockBackend(page, state);
@@ -35,7 +37,7 @@ async function login(page: Page, openBoard = true) {
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 
   await page.getByLabel("Email").fill("nurse@example.com");
-  await page.getByLabel("Password").fill("correct-horse");
+  await page.getByLabel("Password", {exact:true}).fill("correct-horse");
 
   await page.getByRole("button", { name: "Sign in" }).click();
 
@@ -96,7 +98,7 @@ test("logged-out visitors are sent to the login page", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/login/);
 
-  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.getByLabel("Password", {exact:true})).toBeVisible();
 });
 
 test("wrong password is refused, right password shows the board", async ({
@@ -107,13 +109,13 @@ test("wrong password is refused, right password shows the board", async ({
   await page.goto("/");
 
   await page.getByLabel("Email").fill("nurse@example.com");
-  await page.getByLabel("Password").fill("wrong");
+  await page.getByLabel("Password", {exact:true}).fill("wrong");
 
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page.getByRole("alert")).toContainText("not correct");
 
-  await page.getByLabel("Password").fill("correct-horse");
+  await page.getByLabel("Password", {exact:true}).fill("correct-horse");
 
   await page.getByRole("button", { name: "Sign in" }).click();
 
@@ -723,15 +725,64 @@ test("an admin sees Team and can approve a waiting user", async ({ page }) => {
 
   await page.getByRole("link", { name: "Team" }).click();
 
-  await expect(page.getByText("Nurse Pending")).toBeVisible();
+  await page.getByRole("button", { name: /^Pending/ }).click();
+  await expect(page.getByText("Nurse Pending", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Actions for Nurse Pending" }).click();
 
-  await page.getByRole("button", { name: "Approve" }).click();
+  await page.getByRole("button", { name: "Approve", exact:true }).click();
+  await page.getByRole("alertdialog").getByRole("button", {name:"Approve", exact:true}).click();
 
   await expect
     .poll(() => state.profiles.find((p) => p.id === NURSE2)!.active)
     .toBe(true);
 
   await expect(page.getByText("Waiting for approval")).toHaveCount(0);
+});
+
+test("Team filters, action menu and permanent deletion require explicit confirmation", async ({ page }) => {
+  await start(page, { role: "admin" });
+  const target = state.profiles.find(p => p.id === NURSE2)!;
+  target.account_status = "suspended";
+  await login(page);
+  await page.getByRole("link", { name: "Team" }).click();
+  await expect(page.getByText("Nurse Pending", {exact:true})).toHaveCount(0);
+  await expect(page.getByRole("button", {name:/^Missing profile/})).toHaveCount(0);
+  const archive=page.locator('details[aria-label="Deleted accounts archive"]');
+  await expect(archive).not.toHaveAttribute("open", "");
+  await page.getByRole("button", {name: /^Suspended/}).click();
+  await expect(page.getByText("Nurse Pending", {exact:true})).toBeVisible();
+  await page.getByRole("button", {name:"Actions for Nurse Pending"}).click();
+  await expect(page.getByRole("button", {name:"Reactivate",exact:true})).toBeVisible();
+  await page.getByRole("button", {name:"Permanently delete",exact:true}).click();
+  const dialog=page.getByRole("alertdialog");
+  const confirm=dialog.getByRole("button",{name:"Permanently delete",exact:true});
+  await expect(confirm).toBeDisabled();
+  await dialog.getByLabel("Type DELETE to confirm").fill("delete");
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole("button",{name:"Cancel",exact:true}).click();
+  expect(target.auth_deleted).toBeFalsy();
+  await page.getByRole("button", {name:"Actions for Nurse Pending"}).click();
+  await page.getByRole("button", {name:"Permanently delete",exact:true}).click();
+  await dialog.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect.poll(()=>target.auth_deleted).toBe(true);
+  const liveCard=page.getByRole("article",{name:"Account for Nurse Pending",exact:true});
+  await expect(liveCard).toHaveCount(0);
+  await expect(archive.locator(".deleted-account-count")).toHaveText("1");
+  const archived=archive.getByText("Nurse Pending",{exact:true});
+  await expect(archived).not.toBeVisible();
+  await archive.locator("summary").click();
+  await expect(archived).toBeVisible();
+  await expect(archive.getByRole("button",{name:/Actions for/})).toHaveCount(0);
+  await page.getByRole("button", {name:/^All/}).click();
+  await expect(liveCard).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("button", {name:/^All/}).click();
+  await expect(liveCard).toHaveCount(0);
+  await expect(archive.locator(".deleted-account-count")).toHaveText("1");
+  await expect(archived).not.toBeVisible();
+  await expect(page.getByRole("button", {name:"Actions for Dr. Test User"})).toHaveCount(0);
 });
 
 // ============================================================
@@ -781,7 +832,7 @@ test("changing your password: too short and mismatched are refused, then it work
 
   await page.getByRole("link", { name: "Your profile" }).click();
 
-  await page.getByLabel("New password").fill("short");
+  await page.getByLabel("New password", {exact:true}).fill("short");
 
   await page.getByRole("button", { name: "Change password" }).click();
 
@@ -789,7 +840,7 @@ test("changing your password: too short and mismatched are refused, then it work
     page.getByText(`Use at least ${MIN_PASSWORD_LENGTH} characters.`),
   ).toBeVisible();
   
-  await page.getByLabel("New password").fill("a-long-new-passphrase");
+  await page.getByLabel("New password", {exact:true}).fill("a-long-new-passphrase");
 
   await page.getByLabel("Type it again").fill("something-different-1");
 
@@ -798,10 +849,11 @@ test("changing your password: too short and mismatched are refused, then it work
   await expect(page.getByText("The two passwords do not match.")).toBeVisible();
 
   await page.getByLabel("Type it again").fill("a-long-new-passphrase");
+  await page.getByLabel("Current password", {exact:true}).fill("correct-horse");
 
   await page.getByRole("button", { name: "Change password" }).click();
 
-  await expect(page.getByText("Password changed")).toBeVisible();
+  await expect(page.getByRole("button", {name:"Sign in",exact:true})).toBeVisible();
 
   expect(state.password).toBe("a-long-new-passphrase");
 });
@@ -1429,4 +1481,65 @@ test("patient groups display neutral indicators when clinical counts are zero", 
 
     await expect(group.locator(".pcard")).toHaveCount(0);
   }
+});
+
+// Authentication upgrade: mocked UI behavior only. SQL tests cover real database policy.
+test("recovery request has the same confirmation for any email", async ({page})=>{
+  await start(page);await page.goto('/forgot-password');
+  await page.getByLabel('Email',{exact:true}).fill('unknown@example.com');
+  await page.getByRole('button',{name:'Send password link'}).click();
+  await expect(page.getByRole('status')).toContainText('If this account can receive a link');
+  expect(state.requests.some(r=>r.path==='/functions/v1/invite-user')).toBe(true);
+});
+test("recovery for another account never replaces the logged-in account", async ({page})=>{
+  await start(page);await login(page);
+  await page.goto('/set-password#token_hash=valid-recovery&type=recovery');
+  await page.getByRole('button',{name:'Verify secure link'}).click();
+  await expect(page.getByText('pending@example.com',{exact:true})).toBeVisible();
+  await page.getByLabel('New password',{exact:true}).fill('a-new-target-password');
+  await page.getByLabel('Confirm password',{exact:true}).fill('a-new-target-password');
+  await page.getByRole('button',{name:'Show new password'}).click();
+  await expect(page.locator('#sp-pw')).toHaveAttribute('type','text');
+  await page.getByRole('button',{name:'Save password'}).click();
+  await expect(page.getByRole('heading',{name:'Password saved'})).toBeVisible();
+  expect(state.password).toBe('correct-horse');expect(state.recoveryPassword).toBe('a-new-target-password');
+  await page.goto('/profile');await expect(page.getByText('nurse@example.com · Role: nurse')).toBeVisible();
+});
+test("malformed password links do not fall back to the active session",async({page})=>{
+  await start(page);await login(page);await page.goto('/set-password#access_token=old&refresh_token=old&type=recovery');
+  await expect(page.getByRole('alert')).toContainText('invalid, expired');
+  await expect(page.getByLabel('New password',{exact:true})).toHaveCount(0);
+  expect(state.password).toBe('correct-horse');
+});
+test("revoked session cannot reload protected pages",async({page})=>{
+  await start(page);await login(page);state.sessionAllowed=false;await page.reload();
+  await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();
+  await expect(page.getByText('Demo Patient One')).toHaveCount(0);
+});
+test("suspended account sees a status screen",async({page})=>{
+  await start(page,{active:false});state.profiles[0].account_status='suspended';await login(page,false);
+  await expect(page.getByRole('heading',{name:'Account suspended'})).toBeVisible();
+});
+
+for(const type of ['invite','recovery'] as const) {
+  test(`default ${type} email link changes only the verified target`,async({page})=>{
+    await start(page);await login(page);
+    await page.goto(`/set-password#access_token=${jwt(NURSE2,'otp')}&refresh_token=unused-test-token&type=${type}`);
+    await page.getByRole('button',{name:'Verify secure link'}).click();
+    await expect(page.getByText('pending@example.com',{exact:true})).toBeVisible();
+    await page.getByLabel('New password',{exact:true}).fill('a-new-target-password');
+    await page.getByLabel('Confirm password',{exact:true}).fill('a-new-target-password');
+    await page.getByRole('button',{name:'Save password'}).click();
+    await expect(page.getByRole('heading',{name:'Password saved'})).toBeVisible();
+    expect(state.password).toBe('correct-horse');expect(state.recoveryPassword).toBe('a-new-target-password');
+    await page.goto('/profile');await expect(page.getByText('nurse@example.com · Role: nurse')).toBeVisible();
+  });
+}
+test('a password session cannot be relabelled as a recovery link',async({page})=>{
+  await start(page);await login(page);
+  await page.goto(`/set-password#access_token=${jwt(ME,'password')}&refresh_token=unused-test-token&type=recovery`);
+  await page.getByRole('button',{name:'Verify secure link'}).click();
+  await expect(page.getByRole('alert')).toContainText('invalid, expired');
+  await expect(page.getByLabel('New password',{exact:true})).toHaveCount(0);
+  expect(state.requests.some(r=>r.path==='/auth/v1/user'&&r.method==='PUT')).toBe(false);
 });

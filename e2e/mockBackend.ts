@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Page, Route } from "@playwright/test";
 
 /**
@@ -11,6 +12,9 @@ export interface MockState {
   active: boolean;
   password: string;
   offline: boolean;
+  recoveryPassword: string;
+  recoveryUsed: boolean;
+  sessionAllowed: boolean;
   patients: Row[];
   meds: Row[];
   alerts: Row[];
@@ -110,12 +114,16 @@ export function freshState(): MockState {
     active: true,
     password: "correct-horse",
     offline: false,
+    recoveryPassword: "pending-old-password",
+    recoveryUsed:false,
+    sessionAllowed:true,
     profiles: [
       {
         id: ME,
         full_name: "Dr. Test User",
         role: "nurse",
         active: true,
+        account_status:"approved",activated_at:new Date().toISOString(),email:"nurse@example.com",last_sign_in_at:null,missing_profile:false,
         created_at: new Date().toISOString(),
       },
       {
@@ -123,6 +131,7 @@ export function freshState(): MockState {
         full_name: "Nurse Pending",
         role: "nurse",
         active: false,
+        account_status:"pending",activated_at:new Date().toISOString(),email:"pending@example.com",last_sign_in_at:null,missing_profile:false,
         created_at: new Date().toISOString(),
       },
     ],
@@ -218,14 +227,16 @@ export function freshState(): MockState {
 }
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const jwt = () =>
+export const jwt = (id=ME, method="password") =>
   `${b64({ alg: "HS256", typ: "JWT" })}.${b64({
-    sub: ME,
+    sub: id,
+    session_id: randomUUID(),
+    amr:[{method,timestamp:Math.floor(Date.now()/1000)}],
     role: "authenticated",
     exp: 4_102_444_800,
   })}.mock`;
-const user = (email: string) => ({
-  id: ME,
+const user = (email: string, id=ME) => ({
+  id,
   aud: "authenticated",
   role: "authenticated",
   email,
@@ -253,7 +264,7 @@ export async function installMockBackend(page: Page, state: MockState) {
     const url = new URL(req.url());
     const cors = {
       "access-control-allow-origin": "*",
-      "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
+      "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
       "access-control-allow-headers":
         req.headers()["access-control-request-headers"] ?? "*",
       "access-control-expose-headers": "*",
@@ -279,28 +290,40 @@ export async function installMockBackend(page: Page, state: MockState) {
     state.requests.push({ method: req.method(), path: url.pathname, body });
 
     // ----- auth -----
-    if (url.pathname === "/auth/v1/token") {
-      if (body?.password !== state.password)
-        return json(400, {
-          code: 400,
-          error_code: "invalid_credentials",
-          msg: "Invalid login credentials",
-        });
-      return json(200, {
-        access_token: jwt(),
-        token_type: "bearer",
-        expires_in: 3600,
-        expires_at: Math.floor(Date.now() / 1000) + 3600,
-        refresh_token: "mock-refresh",
-        user: user(body.email ?? "test@example.com"),
-      });
+    let caller=ME;
+    try {caller=JSON.parse(Buffer.from((req.headers().authorization??'').split('.')[1],'base64url').toString()).sub;} catch { /* anonymous */ }
+    const issue=(id:string,email:string,method="password")=>json(200,{access_token:jwt(id,method),token_type:"bearer",expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:`mock-refresh-${id}`,user:user(email,id)});
+    if(url.pathname==="/auth/v1/token") {
+      const id=body?.email==='pending@example.com'?NURSE2:ME;
+      if(body?.password!==(id===NURSE2?state.recoveryPassword:state.password))return json(400,{code:400,error_code:"invalid_credentials",msg:"Invalid login credentials"});
+      return issue(id,body.email??'nurse@example.com');
     }
-    if (url.pathname === "/auth/v1/user") {
-      if (req.method() === "PUT" && body?.password)
-        state.password = body.password;
-      return json(200, user("test@example.com"));
+    if(url.pathname==="/auth/v1/verify"){
+      if(!['valid-invite','valid-recovery'].includes(body?.token_hash)||state.recoveryUsed)return json(403,{code:403,error_code:'otp_expired',msg:'Expired link'});
+      state.recoveryUsed=true;return issue(NURSE2,'pending@example.com','otp');
     }
-    if (url.pathname === "/auth/v1/logout") return empty(204);
+    if(url.pathname==="/auth/v1/user"){
+      if(req.method()==='PUT'&&body?.password){if(caller===NURSE2)state.recoveryPassword=body.password;else state.password=body.password;}
+      return json(200,user(caller===NURSE2?'pending@example.com':'nurse@example.com',caller));
+    }
+    if(url.pathname==="/auth/v1/logout")return empty(204);
+    if(url.pathname==="/functions/v1/invite-user")return json(200,{ok:true});
+    if(url.pathname==="/rest/v1/rpc/account_touch")return json(200,state.sessionAllowed);
+    if(url.pathname==="/rest/v1/rpc/account_logout"||url.pathname==="/rest/v1/rpc/account_revoke_all")return json(200,null);
+    if(url.pathname==="/rest/v1/rpc/account_list")return json(200,state.profiles.filter(p=>!p.auth_deleted).map(p=>({...p,missing_profile:false})));
+    if(url.pathname==="/rest/v1/rpc/account_deleted_list")return state.role!=="admin"?json(403,{message:"Administrator required"}):json(200,state.profiles.filter(p=>p.auth_deleted).map(p=>({id:p.id,full_name:p.full_name,role:p.role,deleted_at:p.deleted_at??"2026-01-01T00:00:00Z"})));
+    if(url.pathname==="/rest/v1/rpc/account_audit_list")return json(200,[]);
+    if(url.pathname==="/rest/v1/rpc/account_permanent_delete"){
+      const p=state.profiles.find(p=>p.id===body.target&&!p.auth_deleted);
+      if(state.role!=="admin"||!p||p.id===caller||body.confirmation!=="DELETE"||!["suspended","cancelled","deleted"].includes(p.account_status))return json(403,{message:"Deletion not allowed"});
+      p.auth_deleted=true;p.deleted_at=new Date().toISOString();p.active=false;p.account_status="deleted";p.email=null;return json(200,null);
+    }
+    if(url.pathname==="/rest/v1/rpc/account_manage"){
+      const p=state.profiles.find(p=>p.id===body.target);
+      if(!p)return json(400,{message:'Account not found'});
+      switch(body.operation){case 'approve':p.active=true;p.account_status='approved';break;case 'suspend':p.active=false;p.account_status='suspended';break;case 'reactivate':p.active=true;p.account_status='approved';break;case 'role':p.role=body.new_role;break;case 'delete':p.active=false;p.account_status='deleted';break;case 'cancel':p.active=false;p.account_status='cancelled';break;}
+      return json(200,null);
+    }
 
     // ----- rest -----
     const table = url.pathname.replace("/rest/v1/", "");

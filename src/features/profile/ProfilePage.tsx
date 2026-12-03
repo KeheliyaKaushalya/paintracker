@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../../shared/components/Toast";
 import { updateProfile } from "../../infrastructure/repositories/patients";
-import { supabase } from "../../infrastructure/supabase/supabase";
+import { validatePassword, verifyCurrentPassword, readableAuthError } from "../auth/accountApi";
+import { PasswordInput } from "../auth/PasswordInput";
+import { useSubmission } from "../../shared/hooks/useSubmission";
 import { MIN_PASSWORD_LENGTH } from "../../domain/clinical/constants";
 import { InstallPrompt } from "../../shared/components/InstallPrompt";
 import { useOutboxItems } from "../../shared/components/background";
@@ -12,14 +14,16 @@ import { useTheme, type ThemePref } from "../../styles/useTheme";
 import { useAuth } from "../auth/AuthProvider";
 
 export function ProfilePage() {
-  const { profile, session, signOut, refreshProfile } = useAuth();
+  const { profile, session, signOut, signOutAll, refreshProfile } = useAuth();
   const qc = useQueryClient();
   const toast = useToast();
   const [name, setName] = useState(profile?.full_name ?? "");
   const [savingName, setSavingName] = useState(false);
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
-  const [pwBusy, setPwBusy] = useState(false);
+  const [currentPassword,setCurrentPassword]=useState("");
+  const {busy:pwBusy,begin,end}=useSubmission();
+  const [allConfirm,setAllConfirm]=useState(false);
   const [pwError, setPwError] = useState<string | null>(null);
   const theme = useTheme();
   const waiting = useOutboxItems(session?.user.id).length;
@@ -27,16 +31,20 @@ export function ProfilePage() {
 
   async function changePassword() {
     setPwError(null);
-    if (pw.length < MIN_PASSWORD_LENGTH)
-      return setPwError(`Use at least ${MIN_PASSWORD_LENGTH} characters.`);
-    if (pw !== pw2) return setPwError("The two passwords do not match.");
-    setPwBusy(true);
-    const { error } = await supabase.auth.updateUser({ password: pw });
-    setPwBusy(false);
-    if (error) return setPwError(error.message);
-    setPw("");
-    setPw2("");
-    toast("Password changed");
+    const problem=validatePassword(pw,pw2);if(problem){setPwError(problem);return;}
+    if(!currentPassword||!session?.user.email){setPwError("Enter your current password.");return;}
+    if(!begin())return;
+    let verified: Awaited<ReturnType<typeof verifyCurrentPassword>>|null=null;
+    try {
+      verified=await verifyCurrentPassword(session.user.email,currentPassword,session.user.id);
+      const {error}=await verified.auth.updateUser({password:pw});
+      if(error){setPwError(readableAuthError(error));return;}
+      setPw("");setPw2("");setCurrentPassword("");
+      toast("Password changed. Sign in again.");
+      await verified.auth.signOut({scope:"global"}).catch(()=>undefined);
+      await signOut();
+    }catch(e){setPwError(e instanceof Error?e.message:"Could not change password.");}
+    finally{if(verified)await verified.auth.signOut({scope:"local"}).catch(()=>undefined);end();}
   }
 
   async function saveName() {
@@ -64,6 +72,7 @@ export function ProfilePage() {
         <span className="muted">
           {session?.user.email} · Role: {profile?.role}
         </span>
+        <span className="hint">Last Auth sign-in: {session?.user.last_sign_in_at ? new Date(session.user.last_sign_in_at).toLocaleString() : "Unavailable"}</span>
         <div className="field">
           <label htmlFor="my-name">Your name (shown as "Recorded by")</label>
           <input
@@ -90,12 +99,13 @@ export function ProfilePage() {
 
       <div className="card stack">
         <h2>Change password</h2>
+        <div className="field"><label htmlFor="current-pw">Current password</label><PasswordInput id="current-pw" visibilityLabel="current password" autoComplete="current-password" value={currentPassword} disabled={pwBusy} onChange={e=>setCurrentPassword(e.target.value)}/></div>
         <div className="field">
           <label htmlFor="pw1">New password</label>
-          <input
-            id="pw1"
+          <PasswordInput
+            id="pw1" visibilityLabel="new password"
             className="input"
-            type="password"
+            disabled={pwBusy}
             autoComplete="new-password"
             value={pw}
             onChange={(e) => setPw(e.target.value)}
@@ -103,10 +113,10 @@ export function ProfilePage() {
         </div>
         <div className="field">
           <label htmlFor="pw2">Type it again</label>
-          <input
-            id="pw2"
+          <PasswordInput
+            id="pw2" visibilityLabel="confirmation password"
             className="input"
-            type="password"
+            disabled={pwBusy}
             autoComplete="new-password"
             value={pw2}
             onChange={(e) => setPw2(e.target.value)}
@@ -159,6 +169,8 @@ export function ProfilePage() {
       >
         Sign out
       </button>
+      <button className="btn btn-outline btn-block" onClick={()=>setAllConfirm(true)}>Sign out all devices</button>
+      {allConfirm&&<ConfirmDialog title="Sign out all devices?" message="All PainTracker sessions for your account will be revoked. Unsent rounds remain on their original devices." confirmLabel="Sign out all devices" danger onCancel={()=>setAllConfirm(false)} onConfirm={()=>void signOutAll().catch(e=>toast(e.message,"error"))}/>}
       <p className="faint">DP M&amp;R · version {APP_VERSION}</p>
 
       {confirm && (

@@ -1,3 +1,4 @@
+import "./board-alert.css";
 import { RefreshButton } from "../../shared/components/RefreshButton";
 import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
@@ -83,11 +84,17 @@ export function BoardPage({
       </div>
 
       {unseen > 0 && (
-        <div className="banner banner-warn" role="status">
-          <span>
-            {unseen === 1 ? "1 patient has" : `${unseen} patients have`} alerts
-            you have not acknowledged.
+        <div className="board-ack-warning" role="status">
+          <span className="board-ack-warning__icon" aria-hidden="true">
+            <Icon name="alert" />
           </span>
+          <div className="board-ack-warning__content">
+            <strong>Unacknowledged alerts</strong>
+            <p>
+              {unseen === 1 ? "1 patient has" : `${unseen} patients have`} alerts
+              you have not acknowledged.
+            </p>
+          </div>
         </div>
       )}
 

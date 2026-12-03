@@ -1,7 +1,6 @@
 import "../../styles/branding.css";
 import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../features/auth/AuthProvider";
-import { useIdleLogout } from "../../features/auth/useIdleLogout";
 import { useTheme } from "../../styles/useTheme";
 import { useOutboxFlusher, useRealtimeSync } from "./background";
 import { Icon } from "./Icon";
@@ -28,7 +27,6 @@ export function Layout() {
     });
   }, [location.pathname]);
 
-  useIdleLogout();
   useRealtimeSync(true);
   useOutboxFlusher(session?.user.id);
   useShiftNotices(session?.user.id);

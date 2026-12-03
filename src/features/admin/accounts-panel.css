@@ -1,0 +1,39 @@
+.account-filters{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.account-filter{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:inherit;padding:9px 12px;min-height:44px;font:inherit;cursor:pointer}
+.account-filter span{background:var(--surface-sunken);border-radius:999px;padding:1px 7px;font-size:.8em}
+.account-filter.selected{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-weight:600}
+.account-filter.selected span{background:rgba(255,255,255,.2)}
+.account-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;overflow:visible;min-width:0}
+.account-card-head{display:flex;align-items:flex-start;gap:12px;width:100%;min-width:0}
+.account-avatar{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--primary-tint);color:var(--primary-ink);font-weight:650}
+.account-identity{flex:1;min-width:0;overflow-wrap:anywhere}
+.account-menu-anchor{position:relative;flex:none}
+.account-menu-toggle.btn{min-width:44px;min-height:44px;padding:8px;display:grid;place-items:center}
+.account-menu{position:absolute;right:0;top:calc(100% + 5px);z-index:12;width: min(235px,calc(100vw - 56px));padding:6px;background:var(--surface-raised);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,.18);max-height:min(420px,45vh);overflow:auto}
+.account-menu-action{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.account-menu-action:hover,.account-menu-action:focus-visible{background:var(--surface-sunken)}
+.account-menu-action:disabled{opacity:.5;cursor:not-allowed}
+.account-menu-danger{color:var(--alert)}
+.account-menu-role{display:block;padding:7px 10px;font-size:.85rem}
+.account-menu-role select{display:block;width:100%;margin-top:5px}
+.account-menu-divider{border-top:1px solid var(--line);margin:4px}
+.account-status{display:inline-flex;max-width:100%;font-size:.8rem;font-weight:600;border-radius:999px;padding:3px 9px;background:var(--surface-sunken)}
+.account-status-active{background:var(--good-tint);color:var(--good)}
+.account-status-pending,.account-status-suspended,.account-status-missing{background:var(--warn-tint);color:var(--warn)}
+.account-delete-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--alert-tint);color:var(--alert)}
+.account-delete-target{background:var(--surface-sunken);border-radius:10px;padding:12px;overflow-wrap:anywhere}
+.account-delete-actions{justify-content:flex-end;gap:8px}
+
+.account-menu-note{display:block;padding:0 10px 8px;line-height:1.4}
+.deleted-accounts{padding:0;overflow:hidden}
+.deleted-accounts-summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;min-height:44px}
+.deleted-accounts-summary::-webkit-details-marker{display:none}
+.deleted-accounts-summary:focus-visible{outline:2px solid var(--primary);outline-offset:-3px}
+.deleted-accounts-description{display:block;margin-top:4px;font-weight:normal}
+.deleted-account-count{display:inline-block;background:var(--surface-sunken);border-radius:999px;padding:2px 8px;font-size:.8em;margin-left:4px}
+.deleted-accounts-chevron{flex:none}
+.deleted-accounts[open] .deleted-accounts-chevron{transform:rotate(180deg)}
+.deleted-accounts-body{padding:12px 16px;border-top:1px solid var(--line)}
+.deleted-account-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.deleted-account-row:last-child{border-bottom:0}
+.deleted-account-id{overflow-wrap:anywhere}

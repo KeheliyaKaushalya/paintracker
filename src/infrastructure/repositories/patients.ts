@@ -177,7 +177,7 @@ export async function fetchProfiles(): Promise<Profile[]> {
 
 export async function updateProfile(
   id: string,
-  patch: { active?: boolean; role?: Role; full_name?: string },
+  patch: { full_name: string },
 ): Promise<void> {
   const { error } = await supabase.from("profiles").update(patch).eq("id", id);
   if (error) throw toError(error);
@@ -337,7 +337,7 @@ export async function inviteUser(input: {
   role: Role;
 }): Promise<void> {
   const { error } = await supabase.functions.invoke("invite-user", {
-    body: { ...input, redirectTo: `${window.location.origin}/set-password` },
+    body: { ...input, action: "invite" },
   });
   if (error) {
     if (error instanceof FunctionsHttpError) {

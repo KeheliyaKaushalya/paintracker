@@ -10,12 +10,15 @@ export const configError: string | null =
     ? 'Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY. Copy .env.example to .env.local, fill both in, then restart "npm run dev".'
     : null;
 
+export const authStorageKey = `sb-${new URL(url || "http://localhost:54321").hostname.split(".")[0]}-auth-token`;
+
 // The placeholders only keep the app from crashing so it can show configError.
 export const supabase = createClient<Database>(
   url || "http://localhost:54321",
   key || "missing-key",
   {
     auth: {
+      storageKey: authStorageKey,
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: false,

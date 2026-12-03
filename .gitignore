@@ -17,3 +17,7 @@ android/local.properties
 android/.gradle
 android/build
 android/app/build
+
+# Supabase temporary files
+/supabase/.temp/
+/remote-schema.sql

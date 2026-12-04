@@ -255,23 +255,53 @@ begin
   perform pg_temp.run_as(admin_id, $q$update public.wards set active = false where name = 'Ward 99'$q$);
   perform pg_temp.check_that(exists (select 1 from public.wards where not active), 'an admin can deactivate a ward');
 
-  -- ---- 013: shifts ----
+  -- ---- 023: multi-staff rosters ----
   select id into tid from public.shift_templates where name = 'Day';
-  perform pg_temp.check_that(pg_temp.count_as(nurse_id, 'select count(*) from public.shift_templates') = 2, 'shift templates are readable and pre-filled');
+  perform pg_temp.check_that(tid is not null, 'Day template exists');
+  perform pg_temp.check_that(pg_temp.count_as(nurse_id, 'select count(*) from public.shift_templates') >= 2, 'shift templates are readable');
   perform pg_temp.check_that(pg_temp.run_as(nurse_id,
     $q$insert into public.shift_templates (name, start_time, end_time) values ('X','01:00','02:00')$q$) like 'error%',
     'a nurse cannot create shift templates');
   perform pg_temp.check_that(pg_temp.run_as(nurse_id,
-    format($q$insert into public.shift_assignments (shift_date, template_id, assignee_name) values (current_date, '%s', 'Dr Outside')$q$, tid)) = 'ok',
-    'an active user can assign a shift');
-  perform pg_temp.check_that((select assigned_by from public.shift_assignments where shift_date = current_date and template_id = tid) = nurse_id,
+    format($q$select public.save_shift_roster('2099-01-01',%L,array[%L,%L]::uuid[],array['Dr Outside','Nurse Outside'],'Test roster',null,false)$q$,tid,nurse_id,admin_id)) = 'ok',
+    'an active user can save multiple registered and external staff');
+  perform pg_temp.check_that((select assigned_by from public.shift_assignments where shift_date = '2099-01-01' and template_id = tid) = nurse_id,
     'who assigned a shift is recorded automatically');
+  perform pg_temp.check_that((select count(*) from public.shift_assignment_members m join public.shift_assignments a on a.id=m.assignment_id where a.shift_date='2099-01-01' and a.template_id=tid)=4,'all four staff members are persisted');
   perform pg_temp.check_that(pg_temp.run_as(nurse_id,
-    format($q$insert into public.shift_assignments (shift_date, template_id) values (current_date, '%s')$q$, tid)) like 'error%',
-    'only one assignment per shift per day');
+    format($q$select public.save_shift_roster('2099-01-01',%L,array[]::uuid[],array[]::text[],'stale edit',null,false)$q$,tid)) like 'error%','a stale roster edit is rejected');
+  perform pg_temp.check_that(pg_temp.run_as(nurse_id,
+    format($q$insert into public.shift_assignments (shift_date,template_id) values ('2099-01-02',%L)$q$,tid)) like 'error%', 'legacy direct writes are denied');
+  perform pg_temp.check_that(pg_temp.run_as(nurse_id,
+    $q$delete from public.shift_assignment_members$q$) like 'error%', 'direct membership deletion is denied');
+  perform pg_temp.check_that(pg_temp.count_as(pending_id,'select count(*) from public.shift_assignment_members')=0,'unapproved user cannot read roster members');
+  perform pg_temp.check_that(pg_temp.count_as(nurse_id,$q$select jsonb_array_length(public.read_shift_roster('2099-01-01','2099-01-01'))$q$)=1,'atomic roster read returns the parent');
+  perform pg_temp.check_that(pg_temp.count_as(pending_id,$q$select jsonb_array_length(public.read_shift_roster('2099-01-01','2099-01-01'))$q$)=-1,'unapproved user cannot use roster read RPC');
   perform pg_temp.check_that(pg_temp.run_as(pending_id,
-    format($q$insert into public.shift_assignments (shift_date, template_id) values (current_date + 1, '%s')$q$, tid)) like 'error%',
-    'an unapproved user cannot assign shifts');
+    format($q$select public.save_shift_roster('2099-01-02',%L,array[]::uuid[],array['External'],'',null,false)$q$,tid)) like 'error%', 'unapproved user cannot save a roster');
+  perform pg_temp.check_that(pg_temp.run_as(null,
+    format($q$select public.save_shift_roster('2099-01-02',%L,array[]::uuid[],array['External'],'',null,false)$q$,tid)) like 'error%', 'anonymous user cannot save a roster');
+  perform pg_temp.check_that(pg_temp.run_as(nurse_id,
+    format($q$select public.save_shift_roster('2099-01-02',%L,array[%L]::uuid[],array[]::text[],'',null,false)$q$,tid,pending_id)) like 'error%', 'unapproved staff cannot be newly assigned');
+  perform pg_temp.check_that(pg_temp.run_as(nurse_id,
+    format($q$select public.save_shift_roster('2099-01-02',%L,array[%L,%L]::uuid[],array[]::text[],'',null,false)$q$,tid,nurse_id,nurse_id)) like 'error%', 'duplicate staff selection is rejected');
+  perform pg_temp.check_that(pg_temp.run_as(nurse_id,
+    format($q$select public.save_shift_roster('2099-01-02',%L,array[]::uuid[],array['Outside',' outside '],'',null,false)$q$,tid)) like 'error%', 'duplicate external names are rejected');
+  -- An additional, overlapping shift is allowed only after an explicit acknowledgement.
+  perform pg_temp.check_that(pg_temp.run_as(admin_id,
+    $q$insert into public.shift_templates(id,name,start_time,end_time) values ('00000000-0000-4000-8000-0000000000d1','Overlap fixture','10:00','11:00')$q$)='ok','admin creates additional shift template');
+  perform pg_temp.check_that(pg_temp.run_as(nurse_id,
+    format($q$select public.save_shift_roster('2099-01-01','00000000-0000-4000-8000-0000000000d1',array[%L]::uuid[],array[]::text[],'',null,false)$q$,nurse_id)) like 'error: Overlapping%', 'overlap requires explicit approval');
+  perform pg_temp.check_that(pg_temp.run_as(nurse_id,
+    format($q$select public.save_shift_roster('2099-01-01','00000000-0000-4000-8000-0000000000d1',array[%L]::uuid[],array[]::text[],'',null,true)$q$,nurse_id))='ok', 'explicit overlap acknowledgement is accepted');
+  perform pg_temp.check_that(pg_temp.run_as(admin_id,
+    format($q$update public.shift_templates set start_time='09:00' where id=%L$q$,tid)) like 'error%', 'used templates cannot silently change historical times');
+  perform pg_temp.check_that(pg_temp.run_as(nurse_id,
+    format($q$select public.revise_shift_template(%L,'Changed','09:00','20:00')$q$,tid)) like 'error%', 'non-admin cannot revise templates');
+  perform pg_temp.check_that(pg_temp.run_as(admin_id,
+    format($q$select public.revise_shift_template(%L,'Day revised','09:00','20:00')$q$,tid))='ok', 'admin can version used templates');
+  perform pg_temp.check_that((select not active and start_time='08:00' from public.shift_templates where id=tid),'original version is archived and its timing retained');
+  perform pg_temp.check_that((select count(*) from public.shift_assignment_members m join public.shift_assignments a on a.id=m.assignment_id where a.shift_date='2099-01-01' and a.template_id=tid)=4,'template revision preserves historical roster');
 
   -- ---- 014: export log ----
   perform pg_temp.check_that(pg_temp.run_as(nurse_id,

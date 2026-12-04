@@ -273,6 +273,12 @@ export type Database = {
         Update: Partial<ShiftTemplateRow>;
         Relationships: [];
       };
+      shift_assignment_members: {
+        Row: { id: string; assignment_id: string; profile_id: string | null; external_name: string | null };
+        Insert: { id?: string; assignment_id: string; profile_id?: string | null; external_name?: string | null };
+        Update: { profile_id?: string | null; external_name?: string | null };
+        Relationships: [{ foreignKeyName: "shift_assignment_members_assignment_id_fkey"; columns: ["assignment_id"]; isOneToOne: false; referencedRelation: "shift_assignments"; referencedColumns: ["id"] }];
+      };
       shift_assignments: {
         Row: ShiftAssignmentRow;
         Insert: Partial<ShiftAssignmentRow> &
@@ -283,6 +289,9 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      read_shift_roster: { Args: { p_from: string; p_to: string }; Returns: Json };
+      save_shift_roster: { Args: { p_date: string; p_template: string; p_staff: string[]; p_external: string[]; p_note: string; p_expected_updated_at: string | null; p_allow_overlap?: boolean }; Returns: string };
+      revise_shift_template: { Args: { p_id: string; p_name: string; p_start: string; p_end: string }; Returns: string };
       account_touch: { Args: { activity?: boolean }; Returns: boolean };
       account_logout: { Args: Record<PropertyKey, never>; Returns: undefined };
       account_deleted_list: { Args: Record<PropertyKey, never>; Returns: DeletedAccountRow[] };

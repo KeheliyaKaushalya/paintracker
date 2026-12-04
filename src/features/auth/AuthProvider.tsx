@@ -4,6 +4,7 @@ import type { Profile } from '../../domain/clinical/models';
 import { supabase, authStorageKey } from '../../infrastructure/supabase/supabase';
 import { queryClient } from '../../app/queryClient';
 import { expired, IDLE_MS, sessionIdentity } from './accountApi';
+import { cancelShiftNotices, reportReminderStatus } from '../shifts/shiftNotifications';
 interface AuthState {
   loading:boolean; session:Session|null; profile:Profile|null; profileError:string|null;
   refreshProfile:()=>Promise<void>; signOut:()=>Promise<void>; signOutAll:()=>Promise<void>;
@@ -29,12 +30,15 @@ export function AuthProvider({children}:{children:ReactNode}) {
   const clear=useCallback(()=>{
     generation.current++;current.current=null;identity.current=null;setSession(null);setProfile(null);setLoaded(null);setProfileError(null);queryClient.clear();
   },[]);
-  const signOut=useCallback(async()=>{
+  const signOut=useCallback(async(reason: "explicit" | "idle" | "revoked" = "explicit")=>{
     if(closing.current)return;
     closing.current=true;
     const old=identity.current;
     if(old) try { localStorage.removeItem(clockKey(old)); } catch { /* unavailable */ }
     setSessionLoading(true);clear();
+    // Generic, opted-in local shift reminders survive routine idle/absolute expiry.
+    // Explicit logout and known server revocation cancel them.
+    if(reason!=="idle") void cancelShiftNotices().catch(()=>reportReminderStatus("Could not cancel device reminders. Check Android notification settings."));
     try {
       // Record server revocation before clearing the Auth token. Local logout does not log out other devices.
       await supabase.rpc('account_logout');
@@ -55,7 +59,8 @@ export function AuthProvider({children}:{children:ReactNode}) {
     let disposed=false;
     const accept=(s:Session|null)=>{
       if(disposed||closing.current)return;
-      if(!s){clear();setSessionLoading(false);return;}
+      if(!s){if(current.current)void cancelShiftNotices().catch(()=>{});clear();setSessionLoading(false);return;}
+      try { const owner=localStorage.getItem("paintracker:reminder-owner"); if(owner&&owner!==s.user.id){void cancelShiftNotices().catch(()=>{});localStorage.removeItem("paintracker:reminder-owner");} } catch { /* storage unavailable */ }
       const next=sessionIdentity(s.access_token);
       if(identity.current!==next){
         generation.current++;queryClient.clear();setProfile(null);setProfileError(null);setLoaded(null);
@@ -71,17 +76,18 @@ export function AuthProvider({children}:{children:ReactNode}) {
   const refresh=useCallback(async(activity=false)=>{
     const s=current.current;const id=identity.current;const stamp=generation.current;if(!s||!id||inFlight.current===stamp||closing.current)return;
     const now=Date.now();
-    if(expired(last.current,started.current,now)||(verified.current>0&&now-verified.current>=IDLE_MS)){void signOut();return;}
+    if(expired(last.current,started.current,now)||(verified.current>0&&now-verified.current>=IDLE_MS)){void signOut("idle");return;}
     inFlight.current=stamp;
     try {
       const {data:allowed,error:sessionError}=await supabase.rpc('account_touch',{activity});
       if(stamp!==generation.current)return;
-      if(sessionError) { if (["PGRST301","42501","PGRST303"].includes(sessionError.code)) {void signOut();return;} throw sessionError; }
-      if(allowed!==true){void signOut();return;}
+      if(sessionError) { if (["PGRST301","42501","PGRST303"].includes(sessionError.code)) {void signOut("revoked");return;} throw sessionError; }
+      if(allowed!==true){void signOut("revoked");return;}
       verified.current=Date.now();if(activity)lastSent.current=now;
       const {data,error}=await supabase.from('profiles').select('*').eq('id',s.user.id).maybeSingle();
       if(stamp!==generation.current)return;
       if(error)throw error;
+      if(!data || !data.active || !data.activated_at || data.account_status!=="approved")void cancelShiftNotices().catch(()=>{});
       setProfile(data as Profile|null);setProfileError(null);setLoaded(id);
     } catch {
       if(stamp!==generation.current)return;
@@ -95,13 +101,13 @@ export function AuthProvider({children}:{children:ReactNode}) {
     if(!key)return;
     void refreshRef.current(true);
     const record=()=>{
-      const now=Date.now();if(expired(last.current,started.current,now)){void signOut();return;}
+      const now=Date.now();if(expired(last.current,started.current,now)){void signOut("idle");return;}
       last.current=now;try{localStorage.setItem(clockKey(key),JSON.stringify({started:started.current,last:now}));}catch { /* unavailable */ }
     };
     const events=['pointerdown','keydown','touchstart','scroll'] as const;
     events.forEach(e=>window.addEventListener(e,record,{passive:true}));
     const tick=()=>{
-      const now=Date.now();if(expired(last.current,started.current,now)||(verified.current>0&&now-verified.current>=IDLE_MS)){void signOut();return;}
+      const now=Date.now();if(expired(last.current,started.current,now)||(verified.current>0&&now-verified.current>=IDLE_MS)){void signOut("idle");return;}
       // Background polling is not counted as activity. Real input is batched.
       void refreshRef.current(last.current>lastSent.current);
     };

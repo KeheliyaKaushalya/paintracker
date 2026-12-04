@@ -86,6 +86,50 @@ describe("sending the queue", () => {
     expect(left[0].tries).toBe(1);
     expect(left[0].lastError).toBeTruthy();
   });
+  it("retries immediately when reconnect is requested during an in-flight offline send", async () => {
+    insert.mockResolvedValue(offline);
+    await saveRound(round(1), "u1");
+    insert.mockReset();
+    let finishOffline!: (value: typeof offline) => void;
+    let started!: () => void;
+    const sending = new Promise<void>((resolve) => { started = resolve; });
+    insert.mockImplementationOnce(() => {
+      started();
+      return new Promise<typeof offline>((resolve) => { finishOffline = resolve; });
+    }).mockResolvedValue(ok);
+
+    const first = flushOutbox("u1");
+    await sending;
+    // Connectivity returns while the first request has not settled.
+    expect(await flushOutbox("u1")).toBe(0);
+    finishOffline(offline);
+
+    expect(await first).toBe(1);
+    expect(insert).toHaveBeenCalledTimes(2);
+    expect(await db.outbox.count()).toBe(0);
+  });
+
+  it("does not duplicate successful sends when reconnect events overlap", async () => {
+    insert.mockResolvedValue(offline);
+    await saveRound(round(1), "u1");
+    insert.mockReset();
+    let finish!: (value: typeof ok) => void;
+    let started!: () => void;
+    const sending = new Promise<void>((resolve) => { started = resolve; });
+    insert.mockImplementationOnce(() => {
+      started();
+      return new Promise<typeof ok>((resolve) => { finish = resolve; });
+    });
+    const first = flushOutbox("u1");
+    await sending;
+    await flushOutbox("u1");
+    await flushOutbox("u1");
+    finish(ok);
+    expect(await first).toBe(1);
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(await db.outbox.count()).toBe(0);
+  });
+
   it("never sends another user's items", async () => {
     insert.mockResolvedValue(offline);
     await saveRound(round(1), "u1");

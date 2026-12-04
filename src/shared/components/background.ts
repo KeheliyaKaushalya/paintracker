@@ -61,6 +61,11 @@ export function useRealtimeSync(enabled: boolean) {
       )
       .on(
         "postgres_changes",
+        { event: "*", schema: "public", table: "shift_assignment_members" },
+        refresh,
+      )
+      .on(
+        "postgres_changes",
         { event: "*", schema: "public", table: "shift_templates" },
         refresh,
       )
@@ -105,6 +110,9 @@ export function useOutboxFlusher(userId: string | undefined) {
   useEffect(() => {
     if (!userId) return;
     const run = async () => {
+      // Do not start a send while the device explicitly reports being offline.
+      // The online event and periodic fallback will retry once it reconnects.
+      if (navigator.onLine === false) return;
       try {
         const sent = await flushOutbox(userId);
         if (sent > 0) {

@@ -40,32 +40,42 @@ export function createRoundSync(ports: RoundSyncPorts) {
     throw toError(error);
   }
 
-  let flushing = false;
+  // Only one sender at a time. A reconnect during a send must not be lost:
+  // the current sender makes another pass when it finishes its in-flight work.
+  let activeFlush: { userId: string; retryRequested: boolean } | null = null;
 
   /** Try to send everything waiting for this user. Returns how many were sent. */
   async function flushOutbox(userId: string): Promise<number> {
-    if (flushing) return 0;
-    flushing = true;
+    if (activeFlush) {
+      if (activeFlush.userId === userId) activeFlush.retryRequested = true;
+      else activeFlush.retryRequested = false;
+      return 0;
+    }
+    const current = { userId, retryRequested: false };
+    activeFlush = current;
+    let sent = 0;
     try {
-      const items = await ports.pending(userId);
-      let sent = 0;
-      for (const it of items) {
-        const { error } = await ports.insert(it.payload);
-        if (!error || error.code === "23505") {
-          await ports.remove(it.id!);
-          sent++;
-          continue;
+      do {
+        current.retryRequested = false;
+        const items = await ports.pending(userId);
+        for (const it of items) {
+          const { error } = await ports.insert(it.payload);
+          if (!error || error.code === "23505") {
+            await ports.remove(it.id!);
+            sent++;
+            continue;
+          }
+          if (isNetworkError(error)) break;
+          // Keep and flag entries refused by the server.
+          await ports.flag(it.id!, {
+            tries: it.tries + 1,
+            lastError: toError(error).message,
+          });
         }
-        if (isNetworkError(error)) break; // still offline: stop and try again later
-        // The server answered but refused it (bad data or no permission): keep it and flag it.
-        await ports.flag(it.id!, {
-          tries: it.tries + 1,
-          lastError: toError(error).message,
-        });
-      }
+      } while (current.retryRequested);
       return sent;
     } finally {
-      flushing = false;
+      activeFlush = null;
     }
   }
 

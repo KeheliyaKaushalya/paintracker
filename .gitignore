@@ -21,3 +21,8 @@ android/app/build
 # Supabase temporary files
 /supabase/.temp/
 /remote-schema.sql
+
+# Build artifacts and backups
+*.apk
+*.aab
+*.zip

@@ -39,7 +39,7 @@ export function InviteUserForm() {
   }
 
   if (!open) {
-    return <button className="btn btn-primary" onClick={() => setOpen(true)}>Invite new user</button>
+    return <button className="btn btn-primary" onClick={() => setOpen(true)}>Invite New User</button>
   }
 
   return (

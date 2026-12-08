@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Page, Route } from "@playwright/test";
 
-/**
- * A tiny pretend Supabase for the tests. It understands only the requests this app makes.
- * It is NOT a security test (the real rules live in supabase/tests/rls_test.sql).
- */
+/* A fake Supabase for the tests. It understands only the requests this app makes.
+ It is not a security test. Real rules live in supabase/tests/rls_test.sql.*/
+
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export interface MockState {
@@ -115,15 +114,19 @@ export function freshState(): MockState {
     password: "correct-horse",
     offline: false,
     recoveryPassword: "pending-old-password",
-    recoveryUsed:false,
-    sessionAllowed:true,
+    recoveryUsed: false,
+    sessionAllowed: true,
     profiles: [
       {
         id: ME,
         full_name: "Dr. Test User",
         role: "nurse",
         active: true,
-        account_status:"approved",activated_at:new Date().toISOString(),email:"nurse@example.com",last_sign_in_at:null,missing_profile:false,
+        account_status: "approved",
+        activated_at: new Date().toISOString(),
+        email: "nurse@example.com",
+        last_sign_in_at: null,
+        missing_profile: false,
         created_at: new Date().toISOString(),
       },
       {
@@ -131,7 +134,11 @@ export function freshState(): MockState {
         full_name: "Nurse Pending",
         role: "nurse",
         active: false,
-        account_status:"pending",activated_at:new Date().toISOString(),email:"pending@example.com",last_sign_in_at:null,missing_profile:false,
+        account_status: "pending",
+        activated_at: new Date().toISOString(),
+        email: "pending@example.com",
+        last_sign_in_at: null,
+        missing_profile: false,
         created_at: new Date().toISOString(),
       },
     ],
@@ -227,15 +234,15 @@ export function freshState(): MockState {
 }
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
-export const jwt = (id=ME, method="password") =>
+export const jwt = (id = ME, method = "password") =>
   `${b64({ alg: "HS256", typ: "JWT" })}.${b64({
     sub: id,
     session_id: randomUUID(),
-    amr:[{method,timestamp:Math.floor(Date.now()/1000)}],
+    amr: [{ method, timestamp: Math.floor(Date.now() / 1000) }],
     role: "authenticated",
     exp: 4_102_444_800,
   })}.mock`;
-const user = (email: string, id=ME) => ({
+const user = (email: string, id = ME) => ({
   id,
   aud: "authenticated",
   role: "authenticated",
@@ -252,8 +259,22 @@ export async function installMockBackend(page: Page, state: MockState) {
     patient_alert_acks: [],
     wards: [],
     shift_templates: [
-      {id:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",name:"Day",start_time:"08:00:00",end_time:"20:00:00",active:true,created_at:new Date().toISOString()},
-      {id:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",name:"Night",start_time:"20:00:00",end_time:"08:00:00",active:true,created_at:new Date().toISOString()},
+      {
+        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+        name: "Day",
+        start_time: "08:00:00",
+        end_time: "20:00:00",
+        active: true,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2",
+        name: "Night",
+        start_time: "20:00:00",
+        end_time: "08:00:00",
+        active: true,
+        created_at: new Date().toISOString(),
+      },
     ],
     shift_assignments: [],
     export_log: [],
@@ -293,55 +314,215 @@ export async function installMockBackend(page: Page, state: MockState) {
     state.requests.push({ method: req.method(), path: url.pathname, body });
 
     // ----- auth -----
-    let caller=ME;
-    try {caller=JSON.parse(Buffer.from((req.headers().authorization??'').split('.')[1],'base64url').toString()).sub;} catch { /* anonymous */ }
-    const issue=(id:string,email:string,method="password")=>json(200,{access_token:jwt(id,method),token_type:"bearer",expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:`mock-refresh-${id}`,user:user(email,id)});
-    if(url.pathname==="/auth/v1/token") {
-      const id=body?.email==='pending@example.com'?NURSE2:ME;
-      if(body?.password!==(id===NURSE2?state.recoveryPassword:state.password))return json(400,{code:400,error_code:"invalid_credentials",msg:"Invalid login credentials"});
-      return issue(id,body.email??'nurse@example.com');
+    let caller = ME;
+    try {
+      caller = JSON.parse(
+        Buffer.from(
+          (req.headers().authorization ?? "").split(".")[1],
+          "base64url",
+        ).toString(),
+      ).sub;
+    } catch {
+      /* anonymous */
     }
-    if(url.pathname==="/auth/v1/verify"){
-      if(!['valid-invite','valid-recovery'].includes(body?.token_hash)||state.recoveryUsed)return json(403,{code:403,error_code:'otp_expired',msg:'Expired link'});
-      state.recoveryUsed=true;return issue(NURSE2,'pending@example.com','otp');
+    const issue = (id: string, email: string, method = "password") =>
+      json(200, {
+        access_token: jwt(id, method),
+        token_type: "bearer",
+        expires_in: 3600,
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        refresh_token: `mock-refresh-${id}`,
+        user: user(email, id),
+      });
+    if (url.pathname === "/auth/v1/token") {
+      const id = body?.email === "pending@example.com" ? NURSE2 : ME;
+      if (
+        body?.password !==
+        (id === NURSE2 ? state.recoveryPassword : state.password)
+      )
+        return json(400, {
+          code: 400,
+          error_code: "invalid_credentials",
+          msg: "Invalid login credentials",
+        });
+      return issue(id, body.email ?? "nurse@example.com");
     }
-    if(url.pathname==="/auth/v1/user"){
-      if(req.method()==='PUT'&&body?.password){if(caller===NURSE2)state.recoveryPassword=body.password;else state.password=body.password;}
-      return json(200,user(caller===NURSE2?'pending@example.com':'nurse@example.com',caller));
+    if (url.pathname === "/auth/v1/verify") {
+      if (
+        !["valid-invite", "valid-recovery"].includes(body?.token_hash) ||
+        state.recoveryUsed
+      )
+        return json(403, {
+          code: 403,
+          error_code: "otp_expired",
+          msg: "Expired link",
+        });
+      state.recoveryUsed = true;
+      return issue(NURSE2, "pending@example.com", "otp");
     }
-    if(url.pathname==="/auth/v1/logout")return empty(204);
-    if(url.pathname==="/functions/v1/invite-user")return json(200,{ok:true});
-    if(url.pathname==="/rest/v1/rpc/read_shift_roster")return json(200,extra.shift_assignments.filter(a=>a.shift_date>=body.p_from&&a.shift_date<=body.p_to));
-    if(url.pathname==="/rest/v1/rpc/save_shift_roster"){
-      const rows=extra.shift_assignments;
-      let a=rows.find(x=>x.shift_date===body.p_date&&x.template_id===body.p_template);
-      if((a?.updated_at??null)!==body.p_expected_updated_at)return json(409,{message:'Roster changed. Refresh and try again.'});
-      if(!a){a={id:randomUUID(),shift_date:body.p_date,template_id:body.p_template};rows.push(a);}
-      const id=a.id;
-      Object.assign(a,{note:body.p_note,updated_at:new Date().toISOString(),assigned_by:caller,shift_assignment_members:[...body.p_staff.map((profile_id:string)=>({id:randomUUID(),assignment_id:id,profile_id,external_name:null})),...body.p_external.map((external_name:string)=>({id:randomUUID(),assignment_id:id,profile_id:null,external_name}))]});
-      return json(200,id);
+    if (url.pathname === "/auth/v1/user") {
+      if (req.method() === "PUT" && body?.password) {
+        if (caller === NURSE2) state.recoveryPassword = body.password;
+        else state.password = body.password;
+      }
+      return json(
+        200,
+        user(
+          caller === NURSE2 ? "pending@example.com" : "nurse@example.com",
+          caller,
+        ),
+      );
     }
-    if(url.pathname==="/rest/v1/rpc/revise_shift_template"){
-      if(state.role!=="admin")return json(403,{message:'Administrator required'});
-      const t=extra.shift_templates.find(t=>t.id===body.p_id);if(!t)return json(404,{message:'Template not found'});
-      if(extra.shift_assignments.some(a=>a.template_id===t.id)){const id=randomUUID();extra.shift_templates.push({...t,id,name:body.p_name,start_time:body.p_start,end_time:body.p_end});t.active=false;return json(200,id);}
-      Object.assign(t,{name:body.p_name,start_time:body.p_start,end_time:body.p_end});return json(200,t.id);
+    if (url.pathname === "/auth/v1/logout") return empty(204);
+    if (url.pathname === "/functions/v1/invite-user")
+      return json(200, { ok: true });
+    if (url.pathname === "/rest/v1/rpc/read_shift_roster")
+      return json(
+        200,
+        extra.shift_assignments.filter(
+          (a) => a.shift_date >= body.p_from && a.shift_date <= body.p_to,
+        ),
+      );
+    if (url.pathname === "/rest/v1/rpc/save_shift_roster") {
+      const rows = extra.shift_assignments;
+      let a = rows.find(
+        (x) =>
+          x.shift_date === body.p_date && x.template_id === body.p_template,
+      );
+      if ((a?.updated_at ?? null) !== body.p_expected_updated_at)
+        return json(409, { message: "Roster changed. Refresh and try again." });
+      if (!a) {
+        a = {
+          id: randomUUID(),
+          shift_date: body.p_date,
+          template_id: body.p_template,
+        };
+        rows.push(a);
+      }
+      const id = a.id;
+      Object.assign(a, {
+        note: body.p_note,
+        updated_at: new Date().toISOString(),
+        assigned_by: caller,
+        shift_assignment_members: [
+          ...body.p_staff.map((profile_id: string) => ({
+            id: randomUUID(),
+            assignment_id: id,
+            profile_id,
+            external_name: null,
+          })),
+          ...body.p_external.map((external_name: string) => ({
+            id: randomUUID(),
+            assignment_id: id,
+            profile_id: null,
+            external_name,
+          })),
+        ],
+      });
+      return json(200, id);
     }
-    if(url.pathname==="/rest/v1/rpc/account_touch")return json(200,state.sessionAllowed);
-    if(url.pathname==="/rest/v1/rpc/account_logout"||url.pathname==="/rest/v1/rpc/account_revoke_all")return json(200,null);
-    if(url.pathname==="/rest/v1/rpc/account_list")return json(200,state.profiles.filter(p=>!p.auth_deleted).map(p=>({...p,missing_profile:false})));
-    if(url.pathname==="/rest/v1/rpc/account_deleted_list")return state.role!=="admin"?json(403,{message:"Administrator required"}):json(200,state.profiles.filter(p=>p.auth_deleted).map(p=>({id:p.id,full_name:p.full_name,role:p.role,deleted_at:p.deleted_at??"2026-01-01T00:00:00Z"})));
-    if(url.pathname==="/rest/v1/rpc/account_audit_list")return json(200,[]);
-    if(url.pathname==="/rest/v1/rpc/account_permanent_delete"){
-      const p=state.profiles.find(p=>p.id===body.target&&!p.auth_deleted);
-      if(state.role!=="admin"||!p||p.id===caller||body.confirmation!=="DELETE"||!["suspended","cancelled","deleted"].includes(p.account_status))return json(403,{message:"Deletion not allowed"});
-      p.auth_deleted=true;p.deleted_at=new Date().toISOString();p.active=false;p.account_status="deleted";p.email=null;return json(200,null);
+    if (url.pathname === "/rest/v1/rpc/revise_shift_template") {
+      if (state.role !== "admin")
+        return json(403, { message: "Administrator required" });
+      const t = extra.shift_templates.find((t) => t.id === body.p_id);
+      if (!t) return json(404, { message: "Template not found" });
+      if (extra.shift_assignments.some((a) => a.template_id === t.id)) {
+        const id = randomUUID();
+        extra.shift_templates.push({
+          ...t,
+          id,
+          name: body.p_name,
+          start_time: body.p_start,
+          end_time: body.p_end,
+        });
+        t.active = false;
+        return json(200, id);
+      }
+      Object.assign(t, {
+        name: body.p_name,
+        start_time: body.p_start,
+        end_time: body.p_end,
+      });
+      return json(200, t.id);
     }
-    if(url.pathname==="/rest/v1/rpc/account_manage"){
-      const p=state.profiles.find(p=>p.id===body.target);
-      if(!p)return json(400,{message:'Account not found'});
-      switch(body.operation){case 'approve':p.active=true;p.account_status='approved';break;case 'suspend':p.active=false;p.account_status='suspended';break;case 'reactivate':p.active=true;p.account_status='approved';break;case 'role':p.role=body.new_role;break;case 'delete':p.active=false;p.account_status='deleted';break;case 'cancel':p.active=false;p.account_status='cancelled';break;}
-      return json(200,null);
+    if (url.pathname === "/rest/v1/rpc/account_touch")
+      return json(200, state.sessionAllowed);
+    if (
+      url.pathname === "/rest/v1/rpc/account_logout" ||
+      url.pathname === "/rest/v1/rpc/account_revoke_all"
+    )
+      return json(200, null);
+    if (url.pathname === "/rest/v1/rpc/account_list")
+      return json(
+        200,
+        state.profiles
+          .filter((p) => !p.auth_deleted)
+          .map((p) => ({ ...p, missing_profile: false })),
+      );
+    if (url.pathname === "/rest/v1/rpc/account_deleted_list")
+      return state.role !== "admin"
+        ? json(403, { message: "Administrator required" })
+        : json(
+            200,
+            state.profiles
+              .filter((p) => p.auth_deleted)
+              .map((p) => ({
+                id: p.id,
+                full_name: p.full_name,
+                role: p.role,
+                deleted_at: p.deleted_at ?? "2026-01-01T00:00:00Z",
+              })),
+          );
+    if (url.pathname === "/rest/v1/rpc/account_audit_list")
+      return json(200, []);
+    if (url.pathname === "/rest/v1/rpc/account_permanent_delete") {
+      const p = state.profiles.find(
+        (p) => p.id === body.target && !p.auth_deleted,
+      );
+      if (
+        state.role !== "admin" ||
+        !p ||
+        p.id === caller ||
+        body.confirmation !== "DELETE" ||
+        !["suspended", "cancelled", "deleted"].includes(p.account_status)
+      )
+        return json(403, { message: "Deletion not allowed" });
+      p.auth_deleted = true;
+      p.deleted_at = new Date().toISOString();
+      p.active = false;
+      p.account_status = "deleted";
+      p.email = null;
+      return json(200, null);
+    }
+    if (url.pathname === "/rest/v1/rpc/account_manage") {
+      const p = state.profiles.find((p) => p.id === body.target);
+      if (!p) return json(400, { message: "Account not found" });
+      switch (body.operation) {
+        case "approve":
+          p.active = true;
+          p.account_status = "approved";
+          break;
+        case "suspend":
+          p.active = false;
+          p.account_status = "suspended";
+          break;
+        case "reactivate":
+          p.active = true;
+          p.account_status = "approved";
+          break;
+        case "role":
+          p.role = body.new_role;
+          break;
+        case "delete":
+          p.active = false;
+          p.account_status = "deleted";
+          break;
+        case "cancel":
+          p.active = false;
+          p.account_status = "cancelled";
+          break;
+      }
+      return json(200, null);
     }
 
     // ----- rest -----
@@ -455,7 +636,13 @@ export async function installMockBackend(page: Page, state: MockState) {
             id: it.id ?? crypto.randomUUID(),
           });
         } else {
-          rows.push({ ...(table==="shift_templates"?{active:true,created_at:new Date().toISOString()}:{}), ...it, id: it.id ?? crypto.randomUUID() });
+          rows.push({
+            ...(table === "shift_templates"
+              ? { active: true, created_at: new Date().toISOString() }
+              : {}),
+            ...it,
+            id: it.id ?? crypto.randomUUID(),
+          });
         }
       }
       return empty(201);

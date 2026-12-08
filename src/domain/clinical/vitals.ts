@@ -9,11 +9,10 @@ export interface VitalsInput {
   gcs?: number | null;
 }
 
-/**
- * Soft warnings: shown on the form but NEVER block saving. A real emergency value
+/*Soft warnings: shown on the form but NEVER block saving. A real emergency value
  * must always be recordable. The thresholds are common adult reference points;
- * adjust them to your unit's own protocol.
- */
+ * adjust them to your unit's own protocol */
+
 export function vitalWarnings(v: VitalsInput): string[] {
   const out: string[] = [];
   const pain = Math.max(v.pain_rest ?? -1, v.pain_move ?? -1);

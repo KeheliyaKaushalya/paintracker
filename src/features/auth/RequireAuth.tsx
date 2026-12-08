@@ -34,14 +34,32 @@ export function RequireAuth() {
     );
   }
 
-  if (!profile.active || !profile.activated_at || profile.account_status !== "approved") {
+  if (
+    !profile.active ||
+    !profile.activated_at ||
+    profile.account_status !== "approved"
+  ) {
     const status = profile.account_status;
-    const title = status === "suspended" ? "Account suspended" : status === "cancelled" || status === "deleted" ? "Account unavailable" : !profile.activated_at ? "Complete account activation" : "Waiting for approval";
+    const title =
+      status === "suspended"
+        ? "Account suspended"
+        : status === "cancelled" || status === "deleted"
+        ? "Account unavailable"
+        : !profile.activated_at
+        ? "Complete account activation"
+        : "Waiting for approval";
     return (
       <main className="stack" aria-live="polite">
         <h1>{title}</h1>
         <p className="muted">
-          Your account ({session.user.email}) cannot access patient records. {status === "suspended" ? "Ask an administrator to reactivate it." : status === "cancelled" || status === "deleted" ? "Contact your administrator." : !profile.activated_at ? "Request a new activation link from Forgot password." : "An administrator must approve it first."}
+          Your account ({session.user.email}) cannot access patient records.{" "}
+          {status === "suspended"
+            ? "Ask an administrator to reactivate it."
+            : status === "cancelled" || status === "deleted"
+            ? "Contact your administrator."
+            : !profile.activated_at
+            ? "Request a new activation link from Forgot password."
+            : "An administrator must approve it first."}
         </p>
         <div className="row">
           <button

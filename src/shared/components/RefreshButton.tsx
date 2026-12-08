@@ -48,9 +48,7 @@ export function RefreshButton({
       const remaining = Math.max(0, 600 - elapsed);
 
       if (remaining > 0) {
-        await new Promise<void>((resolve) =>
-          setTimeout(resolve, remaining),
-        );
+        await new Promise<void>((resolve) => setTimeout(resolve, remaining));
       }
 
       lock.current = false;

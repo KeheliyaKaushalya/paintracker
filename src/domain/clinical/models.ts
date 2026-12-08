@@ -19,7 +19,9 @@ export type RoundInsert = T["rounds"]["Insert"];
 export type Ward = T["wards"]["Row"];
 export type ShiftTemplate = T["shift_templates"]["Row"];
 export type ShiftMember = T["shift_assignment_members"]["Row"];
-export type ShiftAssignment = T["shift_assignments"]["Row"] & { shift_assignment_members: ShiftMember[] };
+export type ShiftAssignment = T["shift_assignments"]["Row"] & {
+  shift_assignment_members: ShiftMember[];
+};
 
 /** A patient together with everything attached to it. */
 export type PatientFull = Patient & {

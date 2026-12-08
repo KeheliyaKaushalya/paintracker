@@ -91,8 +91,8 @@ export function BoardPage({
           <div className="board-ack-warning__content">
             <strong>Unacknowledged alerts</strong>
             <p>
-              {unseen === 1 ? "1 patient has" : `${unseen} patients have`} alerts
-              you have not acknowledged.
+              {unseen === 1 ? "1 patient has" : `${unseen} patients have`}{" "}
+              alerts you have not acknowledged.
             </p>
           </div>
         </div>
@@ -226,27 +226,27 @@ export function BoardPage({
       {roundsMode && (
         <div className="round-board-grid">
           {shown.map((p) => (
-              <div key={p.id} className="round-board-item">
-                <PatientCard patient={p} nameOf={nameOf} />
+            <div key={p.id} className="round-board-item">
+              <PatientCard patient={p} nameOf={nameOf} />
 
-                <div className="row round-board-actions">
-                  <Link
-                    to={`/patients/${p.id}/round?kind=pain`}
-                    className="btn btn-primary grow"
-                    aria-label={`Pain Round for ${p.full_name}`}
-                  >
-                    Pain Round
-                  </Link>
+              <div className="row round-board-actions">
+                <Link
+                  to={`/patients/${p.id}/round?kind=pain`}
+                  className="btn btn-primary grow"
+                  aria-label={`Pain Round for ${p.full_name}`}
+                >
+                  Pain Round
+                </Link>
 
-                  <Link
-                    to={`/patients/${p.id}/round?kind=ward`}
-                    className="btn btn-outline grow"
-                    aria-label={`Ward Round for ${p.full_name}`}
-                  >
-                    Ward Round
-                  </Link>
-                </div>
+                <Link
+                  to={`/patients/${p.id}/round?kind=ward`}
+                  className="btn btn-outline grow"
+                  aria-label={`Ward Round for ${p.full_name}`}
+                >
+                  Ward Round
+                </Link>
               </div>
+            </div>
           ))}
         </div>
       )}

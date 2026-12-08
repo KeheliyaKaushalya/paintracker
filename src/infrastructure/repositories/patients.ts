@@ -140,13 +140,11 @@ export async function addAlert(
   text: string,
   userId: string,
 ): Promise<void> {
-  const { error } = await supabase
-    .from("patient_alerts")
-    .insert({
-      patient_id: patientId,
-      alert_text: text.trim(),
-      created_by: userId,
-    });
+  const { error } = await supabase.from("patient_alerts").insert({
+    patient_id: patientId,
+    alert_text: text.trim(),
+    created_by: userId,
+  });
   if (error) throw toError(error);
 }
 

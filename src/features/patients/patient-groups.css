@@ -1,6 +1,4 @@
-/* =========================================================
-   PATIENT GROUPS
-   ========================================================= */
+/* PATIENT GROUPS */
 
 .patient-groups {
   display: flex;
@@ -11,9 +9,7 @@
   margin-top: 16px;
 }
 
-/* =========================================================
-   GROUPING TOOLBAR
-   ========================================================= */
+/* GROUPING TOOLBAR */
 
 .patient-group-toolbar {
   display: flex;
@@ -37,9 +33,7 @@
   font-size: 0.8rem;
 }
 
-/* =========================================================
-   GROUPING OPTIONS
-   ========================================================= */
+/* GROUPING OPTIONS */
 
 .patient-group-options {
   display: grid;
@@ -75,9 +69,7 @@
   color: #ffffff;
 }
 
-/* =========================================================
-   EXPAND / COLLAPSE CONTROLS
-   ========================================================= */
+/* EXPAND / COLLAPSE CONTROLS */
 
 .patient-group-actions {
   display: flex;
@@ -102,9 +94,7 @@
   white-space: nowrap;
 }
 
-/* =========================================================
-   GROUP CARD
-   ========================================================= */
+/* GROUP CARD */
 
 .patient-group.card {
   padding: 0;
@@ -148,9 +138,7 @@
   border-radius: 12px;
 }
 
-/* =========================================================
-   GROUP ICON
-   ========================================================= */
+/* GROUP ICON */
 
 .patient-group-icon {
   display: flex;
@@ -163,9 +151,7 @@
   color: #005762;
 }
 
-/* =========================================================
-   GROUP INFORMATION
-   ========================================================= */
+/* GROUP INFORMATION */
 
 .patient-group-info {
   display: flex;
@@ -186,9 +172,7 @@
   overflow-wrap: normal;
 }
 
-/* =========================================================
-   CLINICAL INDICATORS — TWO COLUMNS
-   ========================================================= */
+/* CLINICAL INDICATORS — TWO COLUMNS */
 
 .patient-group-indicators {
   display: grid;
@@ -254,9 +238,7 @@
   font-weight: 500;
 }
 
-/* =========================================================
-   DARK MODE
-   ========================================================= */
+/* DARK MODE */
 
 html[data-theme="dark"] .patient-group-icon {
   background: rgba(98, 149, 129, 0.16);
@@ -288,9 +270,7 @@ html[data-theme="dark"] .patient-group-indicator.is-zero {
   color: #a0aab6;
 }
 
-/* =========================================================
-   SYSTEM DARK MODE
-   ========================================================= */
+/* SYSTEM DARK MODE */
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]) .patient-group-icon {
@@ -324,9 +304,7 @@ html[data-theme="dark"] .patient-group-indicator.is-zero {
   }
 }
 
-/* =========================================================
-   EXPANSION CHEVRON
-   ========================================================= */
+/* EXPANSION CHEVRON */
 
 .patient-group-chevron {
   flex-shrink: 0;
@@ -338,9 +316,7 @@ html[data-theme="dark"] .patient-group-indicator.is-zero {
   transform: rotate(180deg);
 }
 
-/* =========================================================
-   EXPANDED PATIENT CARDS
-   ========================================================= */
+/* EXPANDED PATIENT CARDS */
 
 .patient-group-body {
   display: flex;
@@ -357,9 +333,7 @@ html[data-theme="dark"] .patient-group-indicator.is-zero {
   min-width: 0;
 }
 
-/* =========================================================
-   MOBILE LAYOUT
-   ========================================================= */
+/* MOBILE LAYOUT */
 
 @media (max-width: 480px) {
   .patient-group-header {
@@ -402,9 +376,7 @@ html[data-theme="dark"] .patient-group-indicator.is-zero {
   }
 }
 
-/* =========================================================
-   SMALL MOBILE SCREENS
-   ========================================================= */
+/* SMALL MOBILE SCREENS */
 
 @media (max-width: 380px) {
   .patient-group-header {
@@ -465,9 +437,7 @@ html[data-theme="dark"] .patient-group-indicator.is-zero {
   }
 }
 
-/* =========================================================
-   ACCESSIBILITY
-   ========================================================= */
+/* ACCESSIBILITY */
 
 @media (prefers-reduced-motion: reduce) {
   .patient-group-header,

@@ -150,10 +150,7 @@ export function AccountTools() {
       await signOut();
       setSwitchOpen(false);
     } catch (e) {
-      toast(
-        e instanceof Error ? e.message : 'Could not sign out',
-        'error'
-      );
+      toast(e instanceof Error ? e.message : "Could not sign out", "error");
     } finally {
       setSwitchBusy(false);
     }
@@ -169,9 +166,9 @@ export function AccountTools() {
       </button>
 
       <p className="card hint">
-        This board uses server-side Supabase authentication.
-        Access is controlled by account approval and roles.
-        Follow your hospital’s patient-data policy.
+        This board uses server-side Supabase authentication. Access is
+        controlled by account approval and roles. Follow your hospital’s
+        patient-data policy.
       </p>
 
       {switchOpen && (
@@ -202,8 +199,12 @@ export function ExportsPanel() {
     setBusy(true);
     try {
       if (!session?.user.email) throw new Error("Sign in again");
-      const verified = await verifyCurrentPassword(session.user.email, password, session.user.id);
-      await verified.auth.signOut({scope:"local"});
+      const verified = await verifyCurrentPassword(
+        session.user.email,
+        password,
+        session.user.id,
+      );
+      await verified.auth.signOut({ scope: "local" });
       setPassword("");
       await exportRecords(kind, scope, identify);
       toast("Export prepared");

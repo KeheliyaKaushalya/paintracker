@@ -17,15 +17,42 @@ type ProfileRow = {
   role: "nurse" | "doctor" | "consultant" | "admin";
   active: boolean;
   created_at: string;
-  account_status: "pending" | "approved" | "suspended" | "cancelled" | "deleted";
+  account_status:
+    | "pending"
+    | "approved"
+    | "suspended"
+    | "cancelled"
+    | "deleted";
   activated_at: string | null;
   suspended_from: "pending" | "approved" | null;
   sessions_valid_after: string;
 };
 
-export type AccountRow = { id:string; full_name:string|null; role:ProfileRow['role']|null; active:boolean|null; account_status:ProfileRow['account_status']|null; activated_at:string|null; email:string|null; last_sign_in_at:string|null; missing_profile:boolean };
-export type DeletedAccountRow = { id:string; full_name:string|null; role:ProfileRow['role']|null; deleted_at:string };
-export type AccountAuditRow = { id:number; at:string; actor_id:string|null; target_id:string|null; action:string; details:Json };
+export type AccountRow = {
+  id: string;
+  full_name: string | null;
+  role: ProfileRow["role"] | null;
+  active: boolean | null;
+  account_status: ProfileRow["account_status"] | null;
+  activated_at: string | null;
+  email: string | null;
+  last_sign_in_at: string | null;
+  missing_profile: boolean;
+};
+export type DeletedAccountRow = {
+  id: string;
+  full_name: string | null;
+  role: ProfileRow["role"] | null;
+  deleted_at: string;
+};
+export type AccountAuditRow = {
+  id: number;
+  at: string;
+  actor_id: string | null;
+  target_id: string | null;
+  action: string;
+  details: Json;
+};
 
 type PatientRow = {
   id: string;
@@ -274,10 +301,28 @@ export type Database = {
         Relationships: [];
       };
       shift_assignment_members: {
-        Row: { id: string; assignment_id: string; profile_id: string | null; external_name: string | null };
-        Insert: { id?: string; assignment_id: string; profile_id?: string | null; external_name?: string | null };
+        Row: {
+          id: string;
+          assignment_id: string;
+          profile_id: string | null;
+          external_name: string | null;
+        };
+        Insert: {
+          id?: string;
+          assignment_id: string;
+          profile_id?: string | null;
+          external_name?: string | null;
+        };
         Update: { profile_id?: string | null; external_name?: string | null };
-        Relationships: [{ foreignKeyName: "shift_assignment_members_assignment_id_fkey"; columns: ["assignment_id"]; isOneToOne: false; referencedRelation: "shift_assignments"; referencedColumns: ["id"] }];
+        Relationships: [
+          {
+            foreignKeyName: "shift_assignment_members_assignment_id_fkey";
+            columns: ["assignment_id"];
+            isOneToOne: false;
+            referencedRelation: "shift_assignments";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       shift_assignments: {
         Row: ShiftAssignmentRow;
@@ -289,17 +334,53 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
-      read_shift_roster: { Args: { p_from: string; p_to: string }; Returns: Json };
-      save_shift_roster: { Args: { p_date: string; p_template: string; p_staff: string[]; p_external: string[]; p_note: string; p_expected_updated_at: string | null; p_allow_overlap?: boolean }; Returns: string };
-      revise_shift_template: { Args: { p_id: string; p_name: string; p_start: string; p_end: string }; Returns: string };
+      read_shift_roster: {
+        Args: { p_from: string; p_to: string };
+        Returns: Json;
+      };
+      save_shift_roster: {
+        Args: {
+          p_date: string;
+          p_template: string;
+          p_staff: string[];
+          p_external: string[];
+          p_note: string;
+          p_expected_updated_at: string | null;
+          p_allow_overlap?: boolean;
+        };
+        Returns: string;
+      };
+      revise_shift_template: {
+        Args: { p_id: string; p_name: string; p_start: string; p_end: string };
+        Returns: string;
+      };
       account_touch: { Args: { activity?: boolean }; Returns: boolean };
       account_logout: { Args: Record<PropertyKey, never>; Returns: undefined };
-      account_deleted_list: { Args: Record<PropertyKey, never>; Returns: DeletedAccountRow[] };
+      account_deleted_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: DeletedAccountRow[];
+      };
       account_list: { Args: Record<PropertyKey, never>; Returns: AccountRow[] };
-      account_manage: { Args: { target: string; operation: string; new_role?: ProfileRow["role"] }; Returns: undefined };
-      account_permanent_delete: { Args: { target: string; confirmation: string }; Returns: undefined };
-      account_revoke_all: { Args: Record<PropertyKey, never>; Returns: undefined };
-      account_audit_list: { Args: Record<PropertyKey, never>; Returns: AccountAuditRow[] };
+      account_manage: {
+        Args: {
+          target: string;
+          operation: string;
+          new_role?: ProfileRow["role"];
+        };
+        Returns: undefined;
+      };
+      account_permanent_delete: {
+        Args: { target: string; confirmation: string };
+        Returns: undefined;
+      };
+      account_revoke_all: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      account_audit_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: AccountAuditRow[];
+      };
       log_export: {
         Args: { description: string; export_kind: string; row_count: number };
         Returns: undefined;

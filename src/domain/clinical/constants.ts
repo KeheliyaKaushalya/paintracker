@@ -17,7 +17,12 @@ export const NOTE_CATEGORIES = [
   "Other",
 ] as const;
 export const RIB_REASONS = ["RTA", "Assault", "Fall", "Other"] as const;
-export const RIB_INJURIES = ["Pneumothorax", "Lung contusion", "Haemothorax", "Flail chest"] as const;
+export const RIB_INJURIES = [
+  "Pneumothorax",
+  "Lung contusion",
+  "Haemothorax",
+  "Flail chest",
+] as const;
 
 export const PDPH_TECHNIQUES = ["Spinal", "CSE"] as const;
 export const SPINAL_LEVELS = ["L1-L2", "L2-L3", "L3-L4", "L4-L5", "L5-S1"];

@@ -63,7 +63,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #EAF2F7;
+  background: #eaf2f7;
 }
 
 .official-login::before {
@@ -72,7 +72,7 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: url('/logo.png') center / min(100%, 650px) auto no-repeat;
+  background: url("/logo.png") center / min(100%, 650px) auto no-repeat;
   mix-blend-mode: multiply;
   opacity: 0.5;
 }
@@ -82,9 +82,9 @@
   background: rgba(255, 255, 255, 0);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
-  border: 1px solid rgba(0,0,0,0.08);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 20px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.06);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
   color: #172334;
 }
 
@@ -100,16 +100,16 @@
 }
 
 .official-login .login-card input {
-  background: rgba(255,255,255,0.5);
+  background: rgba(255, 255, 255, 0.5);
   border: 1px solid #94a3b8;
   color: #172334;
 }
 
 .official-login .login-card input:focus {
-  border-color: #174C7A;
+  border-color: #174c7a;
 }
 
 .official-login .login-card button[type="submit"] {
-  background: #174C7A;
+  background: #174c7a;
   color: #ffffff;
 }

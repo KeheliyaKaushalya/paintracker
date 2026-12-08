@@ -18,10 +18,9 @@ export interface RoundSyncPorts {
 export type SaveResult = "saved" | "queued";
 
 export function createRoundSync(ports: RoundSyncPorts) {
-  /**
-   * Save a round. If the server can't be reached, keep it on this device and send it later.
-   * The round's id is created on the device, so a retry can never make a duplicate.
-   */
+  /* Save a round. If the server can't be reached, keep it on this device and send it later.
+     The round's id is created on the device, so a retry can never make a duplicate. */
+
   async function saveRound(
     round: RoundInsert,
     userId: string,
@@ -44,7 +43,7 @@ export function createRoundSync(ports: RoundSyncPorts) {
   // the current sender makes another pass when it finishes its in-flight work.
   let activeFlush: { userId: string; retryRequested: boolean } | null = null;
 
-  /** Try to send everything waiting for this user. Returns how many were sent. */
+  // Try to send everything waiting for this user. Returns how many were sent.
   async function flushOutbox(userId: string): Promise<number> {
     if (activeFlush) {
       if (activeFlush.userId === userId) activeFlush.retryRequested = true;

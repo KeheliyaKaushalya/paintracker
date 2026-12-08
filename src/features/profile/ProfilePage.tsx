@@ -2,7 +2,11 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../../shared/components/Toast";
 import { updateProfile } from "../../infrastructure/repositories/patients";
-import { validatePassword, verifyCurrentPassword, readableAuthError } from "../auth/accountApi";
+import {
+  validatePassword,
+  verifyCurrentPassword,
+  readableAuthError,
+} from "../auth/accountApi";
 import { PasswordInput } from "../auth/PasswordInput";
 import { useSubmission } from "../../shared/hooks/useSubmission";
 import { MIN_PASSWORD_LENGTH } from "../../domain/clinical/constants";
@@ -21,9 +25,9 @@ export function ProfilePage() {
   const [savingName, setSavingName] = useState(false);
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
-  const [currentPassword,setCurrentPassword]=useState("");
-  const {busy:pwBusy,begin,end}=useSubmission();
-  const [allConfirm,setAllConfirm]=useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const { busy: pwBusy, begin, end } = useSubmission();
+  const [allConfirm, setAllConfirm] = useState(false);
   const [pwError, setPwError] = useState<string | null>(null);
   const theme = useTheme();
   const waiting = useOutboxItems(session?.user.id).length;
@@ -31,20 +35,42 @@ export function ProfilePage() {
 
   async function changePassword() {
     setPwError(null);
-    const problem=validatePassword(pw,pw2);if(problem){setPwError(problem);return;}
-    if(!currentPassword||!session?.user.email){setPwError("Enter your current password.");return;}
-    if(!begin())return;
-    let verified: Awaited<ReturnType<typeof verifyCurrentPassword>>|null=null;
+    const problem = validatePassword(pw, pw2);
+    if (problem) {
+      setPwError(problem);
+      return;
+    }
+    if (!currentPassword || !session?.user.email) {
+      setPwError("Enter your current password.");
+      return;
+    }
+    if (!begin()) return;
+    let verified: Awaited<ReturnType<typeof verifyCurrentPassword>> | null =
+      null;
     try {
-      verified=await verifyCurrentPassword(session.user.email,currentPassword,session.user.id);
-      const {error}=await verified.auth.updateUser({password:pw});
-      if(error){setPwError(readableAuthError(error));return;}
-      setPw("");setPw2("");setCurrentPassword("");
+      verified = await verifyCurrentPassword(
+        session.user.email,
+        currentPassword,
+        session.user.id,
+      );
+      const { error } = await verified.auth.updateUser({ password: pw });
+      if (error) {
+        setPwError(readableAuthError(error));
+        return;
+      }
+      setPw("");
+      setPw2("");
+      setCurrentPassword("");
       toast("Password changed. Sign in again.");
-      await verified.auth.signOut({scope:"global"}).catch(()=>undefined);
+      await verified.auth.signOut({ scope: "global" }).catch(() => undefined);
       await signOut();
-    }catch(e){setPwError(e instanceof Error?e.message:"Could not change password.");}
-    finally{if(verified)await verified.auth.signOut({scope:"local"}).catch(()=>undefined);end();}
+    } catch (e) {
+      setPwError(e instanceof Error ? e.message : "Could not change password.");
+    } finally {
+      if (verified)
+        await verified.auth.signOut({ scope: "local" }).catch(() => undefined);
+      end();
+    }
   }
 
   async function saveName() {
@@ -72,7 +98,12 @@ export function ProfilePage() {
         <span className="muted">
           {session?.user.email} · Role: {profile?.role}
         </span>
-        <span className="hint">Last Auth sign-in: {session?.user.last_sign_in_at ? new Date(session.user.last_sign_in_at).toLocaleString() : "Unavailable"}</span>
+        <span className="hint">
+          Last Auth sign-in:{" "}
+          {session?.user.last_sign_in_at
+            ? new Date(session.user.last_sign_in_at).toLocaleString()
+            : "Unavailable"}
+        </span>
         <div className="field">
           <label htmlFor="my-name">Your name (shown as "Recorded by")</label>
           <input
@@ -99,11 +130,22 @@ export function ProfilePage() {
 
       <div className="card stack">
         <h2>Change password</h2>
-        <div className="field"><label htmlFor="current-pw">Current password</label><PasswordInput id="current-pw" visibilityLabel="current password" autoComplete="current-password" value={currentPassword} disabled={pwBusy} onChange={e=>setCurrentPassword(e.target.value)}/></div>
+        <div className="field">
+          <label htmlFor="current-pw">Current password</label>
+          <PasswordInput
+            id="current-pw"
+            visibilityLabel="current password"
+            autoComplete="current-password"
+            value={currentPassword}
+            disabled={pwBusy}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+          />
+        </div>
         <div className="field">
           <label htmlFor="pw1">New password</label>
           <PasswordInput
-            id="pw1" visibilityLabel="new password"
+            id="pw1"
+            visibilityLabel="new password"
             className="input"
             disabled={pwBusy}
             autoComplete="new-password"
@@ -114,7 +156,8 @@ export function ProfilePage() {
         <div className="field">
           <label htmlFor="pw2">Type it again</label>
           <PasswordInput
-            id="pw2" visibilityLabel="confirmation password"
+            id="pw2"
+            visibilityLabel="confirmation password"
             className="input"
             disabled={pwBusy}
             autoComplete="new-password"
@@ -169,8 +212,24 @@ export function ProfilePage() {
       >
         Sign out
       </button>
-      <button className="btn btn-outline btn-block" onClick={()=>setAllConfirm(true)}>Sign out all devices</button>
-      {allConfirm&&<ConfirmDialog title="Sign out all devices?" message="All PainTracker sessions for your account will be revoked. Unsent rounds remain on their original devices." confirmLabel="Sign out all devices" danger onCancel={()=>setAllConfirm(false)} onConfirm={()=>void signOutAll().catch(e=>toast(e.message,"error"))}/>}
+      <button
+        className="btn btn-outline btn-block"
+        onClick={() => setAllConfirm(true)}
+      >
+        Sign out all devices
+      </button>
+      {allConfirm && (
+        <ConfirmDialog
+          title="Sign out all devices?"
+          message="All PainTracker sessions for your account will be revoked. Unsent rounds remain on their original devices."
+          confirmLabel="Sign out all devices"
+          danger
+          onCancel={() => setAllConfirm(false)}
+          onConfirm={() =>
+            void signOutAll().catch((e) => toast(e.message, "error"))
+          }
+        />
+      )}
       <p className="faint">DP M&amp;R · version {APP_VERSION}</p>
 
       {confirm && (

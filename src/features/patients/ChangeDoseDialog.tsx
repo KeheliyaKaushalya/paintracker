@@ -50,7 +50,12 @@ export function ChangeDoseDialog({
   }
 
   return (
-    <div className="dialog-backdrop" onClick={() => { if (!busy) onClose(); }}>
+    <div
+      className="dialog-backdrop"
+      onClick={() => {
+        if (!busy) onClose();
+      }}
+    >
       <div
         className="dialog"
         ref={dialogRef}

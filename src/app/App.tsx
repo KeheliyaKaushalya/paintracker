@@ -8,7 +8,9 @@ import { BoardPage } from "../features/patients/BoardPage";
 import { configError } from "../infrastructure/supabase/supabase";
 import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
 import { SetPasswordPage } from "../features/auth/SetPasswordPage";
-const ClinicalDashboardPage = lazy(() => import("../features/dashboard/ClinicalDashboardPage"));
+const ClinicalDashboardPage = lazy(
+  () => import("../features/dashboard/ClinicalDashboardPage"),
+);
 const DischargedPage = lazy(() =>
   import("../features/patients/DischargedPage").then((m) => ({
     default: m.DischargedPage,

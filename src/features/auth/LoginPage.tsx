@@ -45,9 +45,8 @@ export function LoginPage() {
 
   return (
     <div className="login-wrap official-login">
-      <form className="login-card" onSubmit={submit} >
+      <form className="login-card" onSubmit={submit}>
         <div className="row">
-          
           <div>
             <h1 style={{ fontSize: 20 }}>DP M&amp;R</h1>
             <span className="faint">Pain management ward rounds</span>

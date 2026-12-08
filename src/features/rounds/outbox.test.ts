@@ -92,11 +92,17 @@ describe("sending the queue", () => {
     insert.mockReset();
     let finishOffline!: (value: typeof offline) => void;
     let started!: () => void;
-    const sending = new Promise<void>((resolve) => { started = resolve; });
-    insert.mockImplementationOnce(() => {
-      started();
-      return new Promise<typeof offline>((resolve) => { finishOffline = resolve; });
-    }).mockResolvedValue(ok);
+    const sending = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    insert
+      .mockImplementationOnce(() => {
+        started();
+        return new Promise<typeof offline>((resolve) => {
+          finishOffline = resolve;
+        });
+      })
+      .mockResolvedValue(ok);
 
     const first = flushOutbox("u1");
     await sending;
@@ -115,10 +121,14 @@ describe("sending the queue", () => {
     insert.mockReset();
     let finish!: (value: typeof ok) => void;
     let started!: () => void;
-    const sending = new Promise<void>((resolve) => { started = resolve; });
+    const sending = new Promise<void>((resolve) => {
+      started = resolve;
+    });
     insert.mockImplementationOnce(() => {
       started();
-      return new Promise<typeof ok>((resolve) => { finish = resolve; });
+      return new Promise<typeof ok>((resolve) => {
+        finish = resolve;
+      });
     });
     const first = flushOutbox("u1");
     await sending;

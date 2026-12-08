@@ -15,10 +15,7 @@ export function DateInput({
 }: DateInputProps) {
   return (
     <span className="iso-date-field">
-      <span
-        className={`iso-date-display ${className}`}
-        aria-hidden="true"
-      >
+      <span className={`iso-date-display ${className}`} aria-hidden="true">
         <span className={!value ? "iso-date-placeholder" : undefined}>
           {value || "YYYY-MM-DD"}
         </span>
@@ -38,12 +35,7 @@ export function DateInput({
         </svg>
       </span>
 
-      <input
-        {...props}
-        type="date"
-        className="iso-date-native"
-        value={value}
-      />
+      <input {...props} type="date" className="iso-date-native" value={value} />
     </span>
   );
 }

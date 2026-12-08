@@ -39,14 +39,33 @@ export function categoryLine(p: CategoryFields): string {
     return trunc(parts.filter(Boolean).join(" · "), 140);
   }
   if (p.category === "Rib fracture") {
-    return trunc([ribReason(p), p.rib_right?.length ? `R: ${p.rib_right.join(", ")}` : "", p.rib_left?.length ? `L: ${p.rib_left.join(", ")}` : "", ...(p.rib_injuries ?? []), p.rib_injury_other].filter(Boolean).join(" · "), 140);
+    return trunc(
+      [
+        ribReason(p),
+        p.rib_right?.length ? `R: ${p.rib_right.join(", ")}` : "",
+        p.rib_left?.length ? `L: ${p.rib_left.join(", ")}` : "",
+        ...(p.rib_injuries ?? []),
+        p.rib_injury_other,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      140,
+    );
   }
   return p.category_note ?? "";
 }
 
 export function ribReason(p: Pick<Patient, "rib_reason" | "rib_reason_other">) {
-  return p.rib_reason === "Other" ? p.rib_reason_other || "Other" : p.rib_reason || "";
+  return p.rib_reason === "Other"
+    ? p.rib_reason_other || "Other"
+    : p.rib_reason || "";
 }
 export function ribDistribution(p: Pick<Patient, "rib_right" | "rib_left">) {
-  return p.rib_right?.length && p.rib_left?.length ? "Bilateral" : p.rib_right?.length ? "Right recorded" : p.rib_left?.length ? "Left recorded" : "Not recorded";
+  return p.rib_right?.length && p.rib_left?.length
+    ? "Bilateral"
+    : p.rib_right?.length
+    ? "Right recorded"
+    : p.rib_left?.length
+    ? "Left recorded"
+    : "Not recorded";
 }

@@ -12,9 +12,7 @@ import { MIN_PASSWORD_LENGTH } from "../src/domain/clinical/constants";
 
 let state: MockState;
 
-// ============================================================
 // TEST HELPERS
-// ============================================================
 
 async function start(page: Page, over: Partial<MockState> = {}) {
   state = { ...freshState(), ...over };
@@ -87,9 +85,7 @@ async function expandDischargedGroups(page: Page) {
   }
 }
 
-// ============================================================
 // AUTHENTICATION
-// ============================================================
 
 test("logged-out visitors are sent to the login page", async ({ page }) => {
   await start(page);
@@ -169,9 +165,7 @@ test("an unapproved user sees only the waiting screen", async ({ page }) => {
   await expect(page.getByText("Demo Patient One")).toHaveCount(0);
 });
 
-// ============================================================
 // PATIENT BOARD AND SEARCH
-// ============================================================
 
 test("board search and category filter work", async ({ page }) => {
   await start(page);
@@ -196,9 +190,7 @@ test("board search and category filter work", async ({ page }) => {
   await expect(page.getByText("No patients match these filters")).toBeVisible();
 });
 
-// ============================================================
 // PATIENT DETAILS
-// ============================================================
 
 test("patient page shows alerts, medications, chart and rounds", async ({
   page,
@@ -227,9 +219,7 @@ test("patient page shows alerts, medications, chart and rounds", async ({
   await expect(page.getByTestId("round-item")).toHaveCount(2);
 });
 
-// ============================================================
 // PAIN ROUNDS
-// ============================================================
 
 test("adding a pain round: warns about severe pain, saves, records the right values", async ({
   page,
@@ -366,9 +356,7 @@ test("correcting a round keeps the original as an earlier version", async ({
   expect(state.rounds.at(-1)!.amended_of).toBeTruthy();
 });
 
-// ============================================================
 // OFFLINE SYNCHRONIZATION
-// ============================================================
 
 test("offline: the round is kept on the phone, flagged as unsent, then sent by itself when the connection returns", async ({
   page,
@@ -474,9 +462,7 @@ test('offline: if the phone is online but the server is still down, the entry st
   expect(state.rounds.length).toBe(before + 1);
 });
 
-// ============================================================
 // PATIENT ADMISSION
-// ============================================================
 
 test("adding a patient with an epidural and a medication", async ({ page }) => {
   await start(page);
@@ -560,9 +546,7 @@ test("a duplicate BHT is explained in plain words", async ({ page }) => {
   ).toBeVisible();
 });
 
-// ============================================================
 // DISCHARGE AND READMISSION
-// ============================================================
 
 test("discharge moves a patient to the Discharged list and back", async ({
   page,
@@ -643,9 +627,7 @@ test("discharge moves a patient to the Discharged list and back", async ({
   ).toBeVisible();
 });
 
-// ============================================================
 // THEME
-// ============================================================
 
 test("light and dark mode: correct theme colors, remembered after reload", async ({
   page,
@@ -699,9 +681,7 @@ test("light and dark mode: correct theme colors, remembered after reload", async
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
 });
 
-// ============================================================
 // ROLE-BASED ACCESS CONTROL
-// ============================================================
 
 test("a nurse does not see Team and is blocked from its address", async ({
   page,
@@ -810,9 +790,7 @@ test("Team filters, action menu and permanent deletion require explicit confirma
   ).toHaveCount(0);
 });
 
-// ============================================================
 // USER PROFILE
-// ============================================================
 
 test("a user with no name is nudged to add one, and it shows up after saving", async ({
   page,
@@ -889,9 +867,7 @@ test("changing your password: too short and mismatched are refused, then it work
   expect(state.password).toBe("a-long-new-passphrase");
 });
 
-// ============================================================
 // RESPONSIVE LAYOUT
-// ============================================================
 
 test("no sideways scrolling on a phone, on the main screens", async ({
   page,
@@ -936,9 +912,7 @@ test("no sideways scrolling on a phone, on the main screens", async ({
   }
 });
 
-// ============================================================
 // SESSION MANAGEMENT
-// ============================================================
 
 test("signs out after being idle", async ({ page }) => {
   await page.clock.install();
@@ -953,9 +927,7 @@ test("signs out after being idle", async ({ page }) => {
   await expect(page).toHaveURL(/\/login/);
 });
 
-// ============================================================
 // CLINICAL DASHBOARD
-// ============================================================
 
 test("dashboard overview, alerts, ward filtering and refresh", async ({
   page,
@@ -1029,9 +1001,7 @@ test("dashboard overview, alerts, ward filtering and refresh", async ({
   await expect(page.getByRole("button", { name: "Export CSV" })).toHaveCount(0);
 });
 
-// ============================================================
 // RIB FRACTURE
-// ============================================================
 
 test("rib fracture admission and editing preserve structured details", async ({
   page,
@@ -1169,9 +1139,7 @@ test("rib fracture admission and editing preserve structured details", async ({
   });
 });
 
-// ============================================================
 // PATIENT GROUPING
-// ============================================================
 
 test("patient ward groups are collapsed by default and can be expanded", async ({
   page,

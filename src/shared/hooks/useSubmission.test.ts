@@ -11,5 +11,7 @@ it("blocks a second submission synchronously and permits retry after release", (
   expect(result.current.busy).toBe(true);
   act(() => result.current.end());
   expect(result.current.busy).toBe(false);
-  act(() => { expect(result.current.begin()).toBe(true); });
+  act(() => {
+    expect(result.current.begin()).toBe(true);
+  });
 });

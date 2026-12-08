@@ -105,7 +105,9 @@ export function Layout() {
           to="/dashboard"
           className={({ isActive }) => `navbtn ${isActive ? "active" : ""}`}
         >
-          <span className="nav-icon"><Icon name="board" /></span>
+          <span className="nav-icon">
+            <Icon name="board" />
+          </span>
           <span className="nav-label">Dashboard</span>
         </NavLink>
         <NavLink
@@ -113,21 +115,27 @@ export function Layout() {
           end
           className={({ isActive }) => `navbtn ${isActive ? "active" : ""}`}
         >
-          <span className="nav-icon"><Icon name="users" /></span>
+          <span className="nav-icon">
+            <Icon name="users" />
+          </span>
           <span className="nav-label">Patients</span>
         </NavLink>
         <NavLink
           to="/rounds"
           className={({ isActive }) => `navbtn ${isActive ? "active" : ""}`}
         >
-          <span className="nav-icon"><Icon name="clipboard" /></span>
+          <span className="nav-icon">
+            <Icon name="clipboard" />
+          </span>
           <span className="nav-label">Rounds</span>
         </NavLink>
         <NavLink
           to="/discharged"
           className={({ isActive }) => `navbtn ${isActive ? "active" : ""}`}
         >
-          <span className="nav-icon"><Icon name="archive" /></span>
+          <span className="nav-icon">
+            <Icon name="archive" />
+          </span>
           <span className="nav-label">Discharged</span>
         </NavLink>
         {isAdmin && (
@@ -135,7 +143,9 @@ export function Layout() {
             to="/team"
             className={({ isActive }) => `navbtn ${isActive ? "active" : ""}`}
           >
-            <span className="nav-icon"><Icon name="users" /></span>
+            <span className="nav-icon">
+              <Icon name="users" />
+            </span>
             <span className="nav-label">Team</span>
           </NavLink>
         )}
@@ -143,7 +153,9 @@ export function Layout() {
           to="/shifts"
           className={({ isActive }) => `navbtn ${isActive ? "active" : ""}`}
         >
-          <span className="nav-icon"><Icon name="calendar" /></span>
+          <span className="nav-icon">
+            <Icon name="calendar" />
+          </span>
           <span className="nav-label">Shifts</span>
         </NavLink>
       </nav>

@@ -1,13 +1,30 @@
-import { Children, cloneElement, isValidElement, useState, useEffect, useId, useRef, type ReactNode, type ReactElement, type InputHTMLAttributes, type ButtonHTMLAttributes } from "react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useState,
+  useEffect,
+  useId,
+  useRef,
+  type ReactNode,
+  type ReactElement,
+  type InputHTMLAttributes,
+  type ButtonHTMLAttributes,
+} from "react";
 import { Icon } from "./Icon";
 
 /** Native button with safe default; submit buttons must opt in explicitly. */
-export function Button({ type = "button", ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function Button({
+  type = "button",
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button {...props} type={type} />;
 }
 
 /** Preserve caller styling and native search behaviour. */
-export function SearchInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+export function SearchInput(
+  props: Omit<InputHTMLAttributes<HTMLInputElement>, "type">,
+) {
   return <input {...props} type="search" />;
 }
 
@@ -70,17 +87,39 @@ export function Field({
   children: ReactNode;
 }) {
   const controls = Children.map(children, (child) => {
-    if (!isValidElement(child) || typeof child.type !== "string" || !["input", "select", "textarea"].includes(child.type)) return child;
-    const control = child as ReactElement<InputHTMLAttributes<HTMLInputElement>>;
+    if (
+      !isValidElement(child) ||
+      typeof child.type !== "string" ||
+      !["input", "select", "textarea"].includes(child.type)
+    )
+      return child;
+    const control = child as ReactElement<
+      InputHTMLAttributes<HTMLInputElement>
+    >;
     if (control.props.id && control.props.id !== id) return child;
-    const describedBy = [...new Set([...(control.props["aria-describedby"] ?? "").split(/\s+/).filter(Boolean), ...(error ? [`${id}-err`] : hint ? [`${id}-hint`] : [])])].join(" ");
-    return cloneElement(control, { id, "aria-invalid": error ? true : control.props["aria-invalid"], "aria-describedby": describedBy || undefined });
+    const describedBy = [
+      ...new Set([
+        ...(control.props["aria-describedby"] ?? "")
+          .split(/\s+/)
+          .filter(Boolean),
+        ...(error ? [`${id}-err`] : hint ? [`${id}-hint`] : []),
+      ]),
+    ].join(" ");
+    return cloneElement(control, {
+      id,
+      "aria-invalid": error ? true : control.props["aria-invalid"],
+      "aria-describedby": describedBy || undefined,
+    });
   });
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       {controls}
-      {hint && !error && <span id={`${id}-hint`} className="hint">{hint}</span>}
+      {hint && !error && (
+        <span id={`${id}-hint`} className="hint">
+          {hint}
+        </span>
+      )}
       {error && (
         <span className="field-error" id={`${id}-err`} role="alert">
           {error}
@@ -132,17 +171,25 @@ export function AlertBanner({
 }
 
 /** Keep keyboard focus inside the existing dialog and restore it on close. */
-export function useDialogKeyboard(busy: boolean | undefined, onCancel: () => void) {
+export function useDialogKeyboard(
+  busy: boolean | undefined,
+  onCancel: () => void,
+) {
   const ref = useRef<HTMLDivElement>(null);
   const latest = useRef({ busy, onCancel });
-  useEffect(() => { latest.current = { busy, onCancel }; }, [busy, onCancel]);
+  useEffect(() => {
+    latest.current = { busy, onCancel };
+  }, [busy, onCancel]);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     const previous = document.activeElement;
-    const controls = () => Array.from(dialog.querySelectorAll<HTMLElement>(
-      'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]',
-    ));
+    const controls = () =>
+      Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]',
+        ),
+      );
     (controls()[0] ?? dialog).focus();
     function keydown(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -152,8 +199,16 @@ export function useDialogKeyboard(busy: boolean | undefined, onCancel: () => voi
         const items = controls();
         const first = items[0];
         const last = items[items.length - 1];
-        if (!first || !last) { e.preventDefault(); dialog?.focus(); return; }
-        if (!dialog?.contains(document.activeElement) || (e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {
+        if (!first || !last) {
+          e.preventDefault();
+          dialog?.focus();
+          return;
+        }
+        if (
+          !dialog?.contains(document.activeElement) ||
+          (e.shiftKey && document.activeElement === first) ||
+          (!e.shiftKey && document.activeElement === last)
+        ) {
           e.preventDefault();
           (e.shiftKey ? last : first).focus();
         }
@@ -162,7 +217,8 @@ export function useDialogKeyboard(busy: boolean | undefined, onCancel: () => voi
     document.addEventListener("keydown", keydown);
     return () => {
       document.removeEventListener("keydown", keydown);
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus();
     };
   }, []);
   return ref;
@@ -180,7 +236,12 @@ export function ConfirmDialog(props: {
   const dialogRef = useDialogKeyboard(props.busy, props.onCancel);
   const id = useId();
   return (
-    <div className="dialog-backdrop" onClick={() => { if (!props.busy) props.onCancel(); }}>
+    <div
+      className="dialog-backdrop"
+      onClick={() => {
+        if (!props.busy) props.onCancel();
+      }}
+    >
       <div
         className="dialog"
         ref={dialogRef}
@@ -265,7 +326,12 @@ export function PromptDialog(props: {
   const dialogRef = useDialogKeyboard(props.busy, props.onCancel);
   const id = useId();
   return (
-    <div className="dialog-backdrop" onClick={() => { if (!props.busy) props.onCancel(); }}>
+    <div
+      className="dialog-backdrop"
+      onClick={() => {
+        if (!props.busy) props.onCancel();
+      }}
+    >
       <div
         className="dialog"
         ref={dialogRef}

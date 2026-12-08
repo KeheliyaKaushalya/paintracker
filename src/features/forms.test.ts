@@ -258,18 +258,41 @@ describe("patient form", () => {
     expect(other.ok && other.value.patient.pdph_attempts).toBeNull();
   });
   it("saves sorted bilateral rib details and clears them for other categories", () => {
-    const f = {...ok(), category: "Rib fracture", rib_reason: "Other", rib_reason_other: " Injury ", rib_right: [7,4,4], rib_left: [6,5], rib_injuries: ["Flail chest"], rib_injury_other: " Other injury "};
+    const f = {
+      ...ok(),
+      category: "Rib fracture",
+      rib_reason: "Other",
+      rib_reason_other: " Injury ",
+      rib_right: [7, 4, 4],
+      rib_left: [6, 5],
+      rib_injuries: ["Flail chest"],
+      rib_injury_other: " Other injury ",
+    };
     const r = buildPatient(f);
-    expect(r.ok && r.value.patient).toMatchObject({rib_reason: "Other", rib_reason_other: "Injury", rib_right: [4,7], rib_left: [5,6], rib_injuries: ["Flail chest"], rib_injury_other: "Other injury"});
-    const other = buildPatient({...f, category: "Surgery"});
-    expect(other.ok && other.value.patient).toMatchObject({rib_reason: null, rib_reason_other: null, rib_right: null, rib_left: null, rib_injuries: null, rib_injury_other: null});
+    expect(r.ok && r.value.patient).toMatchObject({
+      rib_reason: "Other",
+      rib_reason_other: "Injury",
+      rib_right: [4, 7],
+      rib_left: [5, 6],
+      rib_injuries: ["Flail chest"],
+      rib_injury_other: "Other injury",
+    });
+    const other = buildPatient({ ...f, category: "Surgery" });
+    expect(other.ok && other.value.patient).toMatchObject({
+      rib_reason: null,
+      rib_reason_other: null,
+      rib_right: null,
+      rib_left: null,
+      rib_injuries: null,
+      rib_injury_other: null,
+    });
   });
   it("allows incomplete rib assessments and rejects invalid ribs or injuries", () => {
-    const f = {...ok(), category: "Rib fracture"};
+    const f = { ...ok(), category: "Rib fracture" };
     expect(buildPatient(f).ok).toBe(true);
-    expect(buildPatient({...f, rib_right: [13]}).ok).toBe(false);
-    expect(buildPatient({...f, rib_left: [1.5]}).ok).toBe(false);
-    expect(buildPatient({...f, rib_injuries: ["invalid"]}).ok).toBe(false);
+    expect(buildPatient({ ...f, rib_right: [13] }).ok).toBe(false);
+    expect(buildPatient({ ...f, rib_left: [1.5] }).ok).toBe(false);
+    expect(buildPatient({ ...f, rib_injuries: ["invalid"] }).ok).toBe(false);
   });
   it("rejects impossible PDPH attempt counts", () => {
     for (const pdph_attempts of ["0", "21", "abc", "1.5"])

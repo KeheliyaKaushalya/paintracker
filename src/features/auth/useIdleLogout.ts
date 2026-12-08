@@ -2,10 +2,9 @@ import { useEffect } from "react";
 import { IDLE_LOGOUT_MS } from "../../domain/clinical/constants";
 import { useAuth } from "./AuthProvider";
 
-/**
- * Signs out after a period without use. Phones get locked and left on desks, so time spent
- * in the background counts too (timers are paused while a phone sleeps).
- */
+/* Signs out after a period without use. Phones get locked and left on desks, so time spent
+ * in the background counts too (timers are paused while a phone sleeps) */
+
 export function useIdleLogout(ms: number = IDLE_LOGOUT_MS) {
   const { signOut } = useAuth();
   useEffect(() => {

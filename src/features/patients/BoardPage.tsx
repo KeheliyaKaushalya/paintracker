@@ -66,7 +66,7 @@ export function BoardPage({
     f.search || f.ward || f.from || f.to || f.category !== "All";
 
   return (
-    <div>
+    <div className="clinical-board">
       <div className="page-head">
         <div>
           <h1>{roundsMode ? "Rounds" : "Patients"}</h1>
@@ -100,22 +100,7 @@ export function BoardPage({
 
       <ShiftStrip />
 
-      <div className="cat-tabs" role="tablist" aria-label="Patient category">
-        {["All", ...CATEGORIES].map((c) => (
-          <button
-            key={c}
-            role="tab"
-            aria-selected={f.category === c}
-            className={`cat-tab ${f.category === c ? "active" : ""}`}
-            onClick={() => set({ category: c })}
-          >
-            {displayLabel(c)}
-            <span className="count">{counts[c] ?? 0}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="field" style={{ position: "relative" }}>
+      <div className="field board-search" style={{ position: "relative" }}>
         <label htmlFor="search" className="sr-only">
           Search by name or BHT
         </label>
@@ -139,6 +124,21 @@ export function BoardPage({
           value={f.search}
           onChange={(e) => set({ search: e.target.value })}
         />
+      </div>
+
+      <div className="cat-tabs" role="tablist" aria-label="Patient category">
+        {["All", ...CATEGORIES].map((c) => (
+          <button
+            key={c}
+            role="tab"
+            aria-selected={f.category === c}
+            className={`cat-tab ${f.category === c ? "active" : ""}`}
+            onClick={() => set({ category: c })}
+          >
+            {displayLabel(c)}
+            <span className="count">{counts[c] ?? 0}</span>
+          </button>
+        ))}
       </div>
 
       <div className="filters">
@@ -223,30 +223,33 @@ export function BoardPage({
         />
       )}
 
-      {roundsMode &&
-        shown.map((p) => (
-          <div key={p.id} className="round-board-item">
-            <PatientCard patient={p} nameOf={nameOf} />
+      {roundsMode && (
+        <div className="round-board-grid">
+          {shown.map((p) => (
+              <div key={p.id} className="round-board-item">
+                <PatientCard patient={p} nameOf={nameOf} />
 
-            <div className="row round-board-actions">
-              <Link
-                to={`/patients/${p.id}/round?kind=pain`}
-                className="btn btn-primary grow"
-                aria-label={`Pain Round for ${p.full_name}`}
-              >
-                Pain Round
-              </Link>
+                <div className="row round-board-actions">
+                  <Link
+                    to={`/patients/${p.id}/round?kind=pain`}
+                    className="btn btn-primary grow"
+                    aria-label={`Pain Round for ${p.full_name}`}
+                  >
+                    Pain Round
+                  </Link>
 
-              <Link
-                to={`/patients/${p.id}/round?kind=ward`}
-                className="btn btn-outline grow"
-                aria-label={`Ward Round for ${p.full_name}`}
-              >
-                Ward Round
-              </Link>
-            </div>
-          </div>
-        ))}
+                  <Link
+                    to={`/patients/${p.id}/round?kind=ward`}
+                    className="btn btn-outline grow"
+                    aria-label={`Ward Round for ${p.full_name}`}
+                  >
+                    Ward Round
+                  </Link>
+                </div>
+              </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

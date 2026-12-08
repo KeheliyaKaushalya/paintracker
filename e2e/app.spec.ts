@@ -1646,9 +1646,6 @@ test("a password session cannot be relabelled as a recovery link", async ({
 test("shift roster supports multiple staff, external names and personal calendar", async ({
   page,
 }) => {
-  const fixed = new Date();
-  fixed.setHours(10, 0, 0, 0);
-  await page.clock.setFixedTime(fixed);
   await start(page);
   // A second approved staff member, not the pending account used in auth tests.
   state.profiles.push({

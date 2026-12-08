@@ -1,0 +1,180 @@
+/* Native-style application chrome. No clinical state, data or thresholds changed.
+   Native Capacitor builds use the full viewport; mobile web gets the same compact
+   controls. The existing wide-screen website shell remains unchanged. */
+
+/* Preserve original desktop nav icon/text alignment after adding semantic spans. */
+.app-nav .nav-icon { display: grid; place-items: center; flex: none; }
+.app-nav .nav-label { display: block; max-width: 100%; }
+.clinical-board .board-search { margin-bottom: 10px; }
+.clinical-board .round-board-grid { min-width: 0; }
+
+html.native-app { --nav-h: 72px; }
+html.native-app #root,
+html.native-app .bottomnav,
+html.native-app .fab-wrap {
+  max-width: none;
+  width: 100%;
+  box-shadow: none;
+}
+html.native-app #main {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+}
+html.native-app .fab-wrap { max-width: 1120px; }
+html.native-app .app-nav {
+  justify-content: center;
+  padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  width: 100%;
+}
+html.native-app .app-nav .navbtn { max-width: 160px; }
+
+@media (min-width: 760px) {
+  html.native-app .clinical-board .round-board-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  html.native-app .round-board-item { margin-bottom: 0; }
+  html.native-app .clinical-board .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  :root { --nav-h: 72px; }
+  #root, .bottomnav, .fab-wrap { max-width: none; }
+}
+
+/* Explicit native selectors apply at emulator/tablet widths as well as phones.
+   The repeated selector groups avoid a dependency on CSS nesting support. */
+
+@media (max-width: 600px) {
+  .app-header.topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+  }
+  .app-header .official-header-logo { grid-column: 1; grid-row: 1; width: 38px; height: 38px; }
+  .app-header .official-header-logo img { max-width: 38px; max-height: 38px; }
+  .app-header .brand { grid-column: 2; grid-row: 1; }
+  .app-header .brand-title { font-size: 17px; }
+  .app-header .brand-sub { display: block; font-size: 10px; line-height: 1.2; }
+  .app-header .topbar-right { grid-column: 3; grid-row: 1; gap: 5px; }
+  .app-header .theme-btn, .app-header .pill-btn { min-width: 44px; min-height: 44px; width: 44px; justify-content: center; padding: 0; }
+  .app-header .pill-btn span { display: none; }
+  .app-header .date-pill { display: none; }
+  #main { padding: 14px 12px calc(var(--nav-h) + 84px + env(safe-area-inset-bottom)); }
+  .app-nav { padding-inline: 2px; }
+  .app-nav .navbtn { min-height: var(--nav-h); }
+  .app-nav .nav-label { font-size: clamp(9px, 2.7vw, 11px); line-height: 1.15; }
+  .clinical-board .cat-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    padding: 3px 3px 7px;
+    gap: 6px;
+    margin: 0 0 8px;
+  }
+  .clinical-board .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 8px 0 12px;
+  }
+  .clinical-board .ward-f { grid-column: 1 / -1; }
+  .clinical-board .board-ack-warning { padding: 9px 10px; gap: 8px; margin-bottom: 10px; }
+  .clinical-board .board-ack-warning__icon { flex-basis: 24px; width: 24px; }
+  .clinical-board .board-ack-warning__content p { line-height: 1.35; }
+  .clinical-board .page-head { margin-bottom: 12px; }
+  .clinical-board .page-head .muted { font-size: 13px; }
+  .clinical-board .pcard { padding: 12px; }
+  .clinical-board .round-board-item { padding: 10px; }
+  .clinical-board .round-board-item .pcard { padding: 2px; }
+}
+
+html.native-app .app-header.topbar {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+}
+html.native-app .app-header .official-header-logo {
+  grid-column: 1; grid-row: 1; width: 40px; height: 40px;
+}
+html.native-app .app-header .official-header-logo img { max-width: 40px; max-height: 40px; }
+html.native-app .app-header .brand { grid-column: 2; grid-row: 1; }
+html.native-app .app-header .brand-title { font-size: 17px; }
+html.native-app .app-header .brand-sub { display: block; font-size: 11px; line-height: 1.2; }
+html.native-app .app-header .topbar-right { grid-column: 3; grid-row: 1; gap: 6px; }
+html.native-app .app-header .theme-btn,
+html.native-app .app-header .pill-btn {
+  min-width: 44px; min-height: 44px; width: 44px; justify-content: center; padding: 0;
+}
+html.native-app .app-header .pill-btn span { display: none; }
+html.native-app .app-header .date-pill { display: none; }
+html.native-app .app-nav .navbtn { min-height: var(--nav-h); }
+html.native-app .clinical-board .cat-tabs { gap: 6px; }
+html.native-app .clinical-board .board-ack-warning { padding: 10px 12px; }
+html.native-app .clinical-board .page-head { margin-bottom: 12px; }
+
+@media (max-width: 600px) {
+  html.native-app .app-header .brand-sub { font-size: 10px; }
+  html.native-app .app-header .official-header-logo { width: 36px; height: 36px; }
+  html.native-app .app-header.topbar { padding-inline: 12px; gap: 8px; }
+  html.native-app .app-nav { padding-inline: 2px; }
+}
+
+/* Material-inspired selected icon capsule, not a rectangular full-tab highlight.
+   Keep focus rings visible, including keyboard and assistive navigation. */
+@media (max-width: 600px) {
+  .app-nav .navbtn.active { background: transparent; }
+  .app-nav .nav-icon { width: min(50px, 90%); height: 32px; border-radius: 999px; }
+  .app-nav .navbtn.active .nav-icon { background: var(--primary-tint); color: var(--primary-ink); }
+  .app-nav .navbtn:focus-visible { outline-offset: -3px; border-radius: 10px; }
+  .app-nav .navbtn:active .nav-icon { background: var(--surface-sunken); }
+}
+html.native-app .app-nav .navbtn.active { background: transparent; }
+html.native-app .app-nav .nav-icon { width: min(56px, 90%); height: 32px; border-radius: 999px; }
+html.native-app .app-nav .navbtn.active .nav-icon { background: var(--primary-tint); color: var(--primary-ink); }
+html.native-app .app-nav .navbtn:focus-visible { outline-offset: -3px; border-radius: 10px; }
+html.native-app .app-nav .navbtn:active .nav-icon { background: var(--surface-sunken); }
+
+/* One coherent clinical card and action area. The card remains an independent
+   link and both round actions remain independently keyboard/touch accessible. */
+@media (max-width: 600px) {
+  .clinical-board .round-board-item {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius-m); box-shadow: var(--shadow-card);
+  }
+  .clinical-board .round-board-item .pcard { border: 0; box-shadow: none; }
+  .clinical-board .round-board-actions { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; }
+  .clinical-board .round-board-actions .btn { min-width: 0; min-height: 44px; }
+}
+html.native-app .clinical-board .round-board-item {
+  min-width: 0; padding: 12px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius-m); box-shadow: var(--shadow-card);
+}
+html.native-app .clinical-board .round-board-item .pcard { border: 0; padding: 2px; box-shadow: none; }
+html.native-app .clinical-board .round-board-actions {
+  border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px;
+}
+.clinical-board .pcard .pname { overflow-wrap: anywhere; }
+.clinical-board .pcard .pmeta, .clinical-board .pcard-foot { overflow-wrap: anywhere; }
+.clinical-board .pcard .table-wrap { max-width: 100%; }
+.clinical-board .round-board-actions .btn { min-width: 0; }
+
+/* Native-style bottom sheets on handsets. Keep original dialogs at larger widths
+   and retain their existing focus/confirmation logic. */
+@media (max-width: 600px) {
+  .dialog-backdrop:has(> .dialog) {
+    align-items: end; justify-items: stretch; padding: 0;
+  }
+  .dialog-backdrop > .dialog {
+    max-width: none; width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top)));
+    overscroll-behavior: contain;
+  }
+  .dialog-backdrop > .dialog.shift-dialog { max-width: none !important; }
+}

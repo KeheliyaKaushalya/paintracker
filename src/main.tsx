@@ -14,7 +14,9 @@ import { ToastProvider } from "./shared/components/Toast";
 import { AuthProvider } from "./features/auth/AuthProvider";
 import { queryClient } from "./app/queryClient";
 import { applyTheme } from "./styles/useTheme";
+import { applyInstalledWebAppMode } from "./styles/iosPwa";
 
+applyInstalledWebAppMode();
 applyTheme(); // before first paint, so there is no flash of the wrong theme
 
 createRoot(document.getElementById("root")!).render(

@@ -1,0 +1,24 @@
+/* Standalone web app only. Browser and Capacitor layouts remain unchanged. */
+html.pwa-app #root {
+  width: 100%;
+  max-width: none;
+  box-shadow: none;
+}
+html.pwa-app .bottomnav,
+html.pwa-app .fab-wrap {
+  width: 100%;
+  max-width: none;
+}
+html.pwa-app .bottomnav {
+  padding-left: max(2px, env(safe-area-inset-left));
+  padding-right: max(2px, env(safe-area-inset-right));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+html.pwa-app .fab-wrap {
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+html.pwa-app input:not([type="checkbox"]):not([type="radio"]),
+html.pwa-app select,
+html.pwa-app textarea {
+  font-size: max(16px, 1em);
+}

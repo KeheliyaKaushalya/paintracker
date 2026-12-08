@@ -7,7 +7,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     VitePWA({
       disable: mode === 'capacitor',
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['apple-touch-icon-180x180.png'],
       manifest: {
         name: 'DP M&R — Pain Management & Record',

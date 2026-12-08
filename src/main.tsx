@@ -16,13 +16,17 @@ import { ToastProvider } from "./shared/components/Toast";
 import { AuthProvider } from "./features/auth/AuthProvider";
 import { queryClient } from "./app/queryClient";
 import { applyTheme } from "./styles/useTheme";
+import { applyInstalledWebAppMode } from "./styles/iosPwa";
 
-// Native installs fill the available viewport; desktop web keeps its existing shell.
+// Configure the layout for native and installed web applications.
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add("native-app");
+} else {
+  applyInstalledWebAppMode();
 }
 
-applyTheme(); // before first paint, so there is no flash of the wrong theme
+// Apply the theme before the first paint.
+applyTheme();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

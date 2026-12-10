@@ -4,6 +4,18 @@ PainTracker (DP M&R — Pain Management & Record) is a clinical application deve
 
 The application uses a shared React and TypeScript codebase with a Supabase backend. It is available as a responsive web application, a Capacitor-based Android APK and an installable Progressive Web App (PWA) for iOS.
 
+## Client and project background
+
+PainTracker was developed at the request of a doctor in the Department of Anaesthesia at Teaching Hospital Anuradhapura, Sri Lanka, as part of a departmental digitalization initiative.
+
+The application is a key component of the initiative, which aims to transition clinical documentation and pain management workflows to a centralized digital system. It is designed to improve the accessibility, consistency and traceability of clinical records while supporting the day-to-day work of doctors and nursing staff.
+
+Development is guided by the client's clinical requirements and departmental workflows.
+
+## Implementation and deployment status
+
+The project is currently undergoing implementation and deployment in collaboration with the client. The Android APK has been delivered, and web and iOS PWA distribution are part of the ongoing rollout. Clinical workflow validation, user feedback and deployment verification inform further refinements.
+
 ## Platforms and installation
 
 | Platform | Distribution | Installation |
